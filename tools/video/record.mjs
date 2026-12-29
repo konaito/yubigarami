@@ -116,7 +116,7 @@ try {
     await js(`document.getElementById('cap').textContent = ${JSON.stringify(text)}`);
     const fits = await js(`(() => { const c = document.getElementById('cap'); return c.scrollWidth <= c.clientWidth && c.scrollHeight <= c.clientHeight; })()`);
     assert.ok(fits, `字幕がはみ出す: ${text}`);
-    assert.ok(await app(`return d.querySelector('header').scrollWidth <= d.documentElement.clientWidth && d.getElementById('mute').getBoundingClientRect().right <= d.documentElement.clientWidth`), 'ヘッダーがはみ出す');
+    assert.ok(await app(`return d.querySelector('header').scrollWidth <= d.documentElement.clientWidth && d.getElementById('se-toggle').getBoundingClientRect().right <= d.documentElement.clientWidth`), 'ヘッダーがはみ出す');
     if (sels.length) await mark(...sels);
     else await unmark();
     await sleep(seconds * 820);

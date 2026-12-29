@@ -3,6 +3,7 @@ import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as G from '../site/play/game.js';
+import * as A from '../site/play/sound.js';
 
 function seeded(seed) {
   let a = seed >>> 0;
@@ -26,6 +27,7 @@ function element() {
     append(...c) { this.children.push(...c); },
     insertAdjacentHTML(_, h) { this.html += h; },
     focus() {},
+    querySelector: () => ({ after() {} }),
   };
 }
 
@@ -54,6 +56,7 @@ async function startGame(t, seed, first) {
   mock.method(performance, 'now', () => now);
   Math.random = seeded(seed); // main.js は読み込んだときの Math.random を使う
   t.after(restore);
+  A.reset();
   await import(`../site/play/main.js?game=${++loaded}`);
   while ($('start').disabled !== false) await new Promise((r) => setImmediate(r));
   $('opt-time').value = '60';
@@ -151,4 +154,152 @@ test('遊び方の動画を開いている間は、残り時間が減らない',
   g.$('howto').open = false;
   g.wait(2000);
   assert.equal(g.$('clock').textContent, '残り 56 秒');
+});
+
+/** 自分の番は1手番目から崩れて流し、8手番目だけ言葉を通す */
+function playToLastWord(g) {
+  const vocabulary = readFileSync(new URL('../site/play/data/common.tsv', import.meta.url), 'utf8').trim().split('\n').map((l) => l.split('\t')[0]);
+  const form = () => g.$('panel').children.find((c) => c.onsubmit);
+  let mine = 0;
+  for (let i = 0; i < 2000; i++) {
+    if (g.has('次へ')) g.press('次へ');
+    else if (g.has('持ち続ける')) g.press('持ち続ける');
+    else if (g.screen().includes('サイコロは6。置く指を')) g.press('');
+    else if (g.has('使わずに時計を返す') || g.has('崩れる')) {
+      mine++;
+      g.press(g.has('崩れる') ? '崩れる' : '使わずに時計を返す');
+      if (mine < 8) {
+        if (g.has('あきらめる')) g.press('あきらめる');
+        continue;
+      }
+      const cell = g.$('board').children.find((c) => c.onclick);
+      cell.onclick();
+      g.$('board').children.find((c) => c.onclick).onclick();
+      for (const word of vocabulary.filter((w) => !/[んン]$/.test(w))) {
+        g.$('word').value = word;
+        form().onsubmit({ preventDefault() {} });
+        if (!g.$('word') || g.screen().includes('次へ') || g.screen().includes('結果を見る') || g.$('result').hidden === false) return;
+        if (g.has('言い直す')) g.press('言い直す');
+      }
+      assert.fail('通る言葉が無い');
+    } else g.wait(700);
+  }
+  assert.fail('最後の手番まで進まない');
+}
+
+test('自分の最後の手番の結果を見せてから、勝敗の画面へ進む', async (t) => {
+  const g = await startGame(t, 1, 1);
+  playToLastWord(g);
+  assert.equal(g.$('result').hidden, true);
+  assert.match(g.screen(), /最後の手番が終わりました/);
+  assertWaits(g);
+  g.press('結果を見る');
+  assert.equal(g.$('result').hidden, false);
+});
+
+/** 1ゲームを最後まで遊ぶ。通る言葉を順に言い、札はあれば伏せる */
+function playWholeGame(g) {
+  const vocabulary = readFileSync(new URL('../site/play/data/common.tsv', import.meta.url), 'utf8').trim().split('\n').map((l) => l.split('\t')[0]).filter((w) => !/[んン]$/.test(w));
+  const open = () => g.$('board').children.find((c) => c.onclick);
+  for (let i = 0; i < 3000; i++) {
+    if (g.$('result').hidden === false) return;
+    if (g.has('結果を見る')) g.press('結果を見る');
+    else if (g.has('次へ')) g.press('次へ');
+    else if (g.has('ほどく（')) g.press('ほどく（');
+    else if (g.screen().includes('サイコロは6。置く指を') || g.screen().includes('使わせる指を選んで')) g.press('');
+    else if (g.has('使わずに時計を返す') || g.has('崩れる')) g.press(g.has('「') ? '「' : g.has('崩れる') ? '崩れる' : '使わずに時計を返す');
+    else if (g.has('あきらめる') && open()) {
+      open().onclick();
+      open().onclick();
+      const passed = vocabulary.some((word) => {
+        g.$('word').value = word;
+        g.$('panel').children.find((c) => c.onsubmit).onsubmit({ preventDefault() {} });
+        if (g.has('言い直す')) g.press('言い直す');
+        return !g.has('あきらめる');
+      });
+      if (!passed) g.press('あきらめる');
+    } else if (g.has('伏せない')) g.press(g.has('「') ? '「' : '伏せない');
+    else g.wait(100);
+  }
+  assert.fail(`終わらない\n${g.screen()}`);
+}
+
+test('1ゲームの出来事ごとに、決めた音が1回ずつ鳴る', async (t) => {
+  const g = await startGame(t, 1, 1);
+  playWholeGame(g);
+  const names = A.soundLog().map((e) => e.name);
+  const sounds = (...n) => names.filter((x) => n.includes(x)).length;
+  const lines = (re) => g.log().split('</li>').filter((l) => re.test(l)).length;
+  assert.equal(sounds('dice'), lines(/サイコロ/));
+  assert.equal(sounds('word-ok'), lines(/次の字は/));
+  assert.equal(sounds('throw'), lines(/次の字は/));
+  assert.equal(sounds('collapse'), lines(/が崩れた/));
+  assert.equal(sounds('score-0', 'score-2', 'score-3', 'score-4'), lines(/本ほどいて/));
+  assert.equal(sounds('card-hide'), lines(/伏せて渡/));
+  assert.equal(sounds('card-flip'), lines(/伏せ札をめくった/));
+  assert.equal(sounds('shibari'), lines(/めくった: しばり/));
+  assert.equal(sounds('yubi'), lines(/めくった: ゆび指定/));
+  assert.equal(sounds('bluff'), lines(/はったり/));
+  assert.equal(sounds('guard'), lines(/」を使った/));
+  assert.equal(sounds('turn-you'), 8);
+  assert.equal(sounds('turn-cpu'), 8);
+  assert.equal(sounds('win', 'lose', 'draw'), 1);
+  assert.ok(sounds('slam') >= lines(/次の字は/));
+  assert.equal(A.soundLog().filter((e) => e.name === 'bgm').at(-1).opts.mood, null);
+  for (const n of ['dice', 'slam', 'word-ok', 'collapse', 'card-hide', 'card-flip', 'select']) assert.ok(names.includes(n), n);
+});
+
+test('残り10秒からは1秒に1回ずつ鳴り、動画を開いている間は何も鳴らない', async (t) => {
+  const g = await startGame(t, 1, 0);
+  g.press('使わずに時計を返す');
+  g.wait(52000);
+  const count = (n) => A.soundLog().filter((e) => e.name === n).length;
+  assert.equal(count('tick'), 3);
+  g.$('howto').open = true;
+  A.hold('video', true);
+  const before = A.soundLog().length;
+  g.wait(20000);
+  A.play('slam');
+  assert.equal(A.soundLog().length, before);
+  assert.equal(A.soundLog().at(-1).opts.mood, null);
+  g.$('howto').open = false;
+  A.hold('video', false);
+  assert.equal(A.soundLog().at(-1).opts.mood, 'rush');
+  g.wait(9000);
+  assert.equal(count('tick'), 5);
+  assert.equal(count('rush'), 5);
+  assert.equal(count('collapse'), 1);
+});
+
+test('辞書に無い言葉の問いの間は、警告音と BGM が止まる', async (t) => {
+  const g = await startGame(t, 1, 0);
+  g.press('使わずに時計を返す');
+  g.wait(51000);
+  g.$('board').children.find((c) => c.onclick).onclick();
+  g.$('board').children.find((c) => c.onclick).onclick();
+  const topic = g.screen().match(/class="topic">(.)/)[1];
+  g.$('word').value = `${topic}ぬぺほ`;
+  g.$('panel').children.find((c) => c.onsubmit).onsubmit({ preventDefault() {} });
+  assert.equal(A.soundLog().filter((e) => e.name === 'word-ask').length, 1);
+  assert.equal(A.soundLog().filter((e) => e.name === 'bgm').at(-1).opts.mood, null);
+  const before = A.soundLog().length;
+  g.wait(20000);
+  assert.equal(A.soundLog().length, before);
+});
+
+test('打つ音は、変換中は鳴らさず、確定で1回だけ鳴る。相手の得点と崩れは、側が記録に残る', async (t) => {
+  const g = await startGame(t, 1, 0);
+  g.press('使わずに時計を返す');
+  g.$('board').children.find((c) => c.onclick).onclick();
+  g.$('board').children.find((c) => c.onclick).onclick();
+  const input = g.$('word');
+  const typed = () => A.soundLog().filter((e) => e.name === 'type').length;
+  now += 1000;
+  for (let i = 0; i < 5; i++) input.oninput({ isComposing: true });
+  assert.equal(typed(), 0);
+  input.oncompositionend();
+  input.oninput({ isComposing: false });
+  assert.equal(typed(), 1);
+  g.press('あきらめる');
+  assert.deepEqual(A.soundLog().find((e) => e.name === 'collapse').opts, { good: false });
 });
