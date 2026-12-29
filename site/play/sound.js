@@ -114,22 +114,50 @@ export function reset() {
   ctx = bus = timer = wanted = playing = null;
 }
 
+// 効果音1つが鳴り終わるまでの、いちばん長い秒
+const LONGEST = 5;
+
 /**
  * 記録から同じ音を作り直す。context は OfflineAudioContext でよい。
  * origin は、記録の時刻（at のミリ秒）のうち、context の0秒に当たる値。
+ * 区間より前に始まった音は入らない。
  */
 export function renderLog(context, entries, origin = 0) {
   const target = createBus(context);
   const seconds = (e) => (e.at - origin) / 1000;
   const end = context.length / context.sampleRate;
+  const jobs = [];
   const songs = entries.filter((e) => e.name === 'bgm');
   for (const [i, e] of songs.entries()) {
     if (!e.opts.mood) continue;
     const until = Math.min(end, songs[i + 1] ? seconds(songs[i + 1]) : end);
     const d = stepSeconds(e.opts.mood);
-    for (let n = 0, t = seconds(e) + 0.05; t < until; n++, t += d) if (t >= 0) scheduleStep(target, e.opts.mood, n, t);
+    for (let n = 0, t = seconds(e) + 0.05; t < until; n++, t += d) if (t >= 0) jobs.push([t, () => scheduleStep(target, e.opts.mood, n, t)]);
   }
-  for (const e of entries) if (e.name !== 'bgm' && seconds(e) >= 0 && seconds(e) < end) scheduleSound(target, e.name, seconds(e), e.opts);
+  for (const e of entries) {
+    const t = seconds(e);
+    if (e.name !== 'bgm' && t >= 0 && t < end) jobs.push([t, () => scheduleSound(target, e.name, t, e.opts)]);
+  }
+  for (const [t, job] of jobs.sort((a, b) => a[0] - b[0])) {
+    target.now = t;
+    job();
+  }
 }
 
-globalThis.yubigaramiSound = { play, bgm, log: soundLog, renderLog, isEnabled };
+/**
+ * 記録全体を chunk 秒ごとに描いてつなぎ、左右の波形を返す。1ゲーム分を1回で描くと終わらなかった。
+ * 区間をまたぐ音が切れないように、各区間は LONGEST 秒前から描いて、余りを捨てる。
+ */
+export async function renderAll(entries, { origin = entries[0].at, seconds, chunk = 10, rate = 48000 }) {
+  const out = [new Float32Array(Math.ceil(seconds * rate)), new Float32Array(Math.ceil(seconds * rate))];
+  for (let from = 0; from < seconds; from += chunk) {
+    const lead = Math.min(from, LONGEST);
+    const context = new OfflineAudioContext(2, Math.ceil((lead + Math.min(chunk, seconds - from)) * rate), rate);
+    renderLog(context, entries, origin + (from - lead) * 1000);
+    const buffer = await context.startRendering();
+    out.forEach((data, c) => data.set(buffer.getChannelData(c).subarray(lead * rate, lead * rate + data.length - from * rate), from * rate));
+  }
+  return out;
+}
+
+globalThis.yubigaramiSound = { play, bgm, log: soundLog, renderLog, renderAll, isEnabled };

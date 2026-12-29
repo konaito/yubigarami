@@ -38,7 +38,7 @@ export function createBus(ctx) {
   const shaper = ctx.createWaveShaper();
   shaper.curve = ceilingCurve();
   shaper.connect(ctx.destination);
-  const trim = gain(0.8, shaper);
+  const trim = gain(1.1, shaper);
   const limiter = ctx.createDynamicsCompressor();
   for (const [k, v] of [['threshold', -10], ['knee', 4], ['ratio', 20], ['attack', 0.002], ['release', 0.18]]) limiter[k].value = v;
   limiter.connect(trim);
@@ -79,7 +79,8 @@ export function createBus(ctx) {
 
 /** 同時に鳴る発音の上限。超えるときは、弱い古い音から止める。空きが作れなければ鳴らさない */
 function claim(bus, start, end, priority) {
-  bus.voices = bus.voices.filter((v) => v.end > bus.ctx.currentTime);
+  const now = Math.max(bus.ctx.currentTime, bus.now ?? 0);
+  bus.voices = bus.voices.filter((v) => v.end > now);
   const overlapping = bus.voices.filter((v) => v.start < end && v.end > start);
   if (overlapping.length < MAX_VOICES) return true;
   const weakest = overlapping.reduce((a, b) => (b.priority < a.priority ? b : a));

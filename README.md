@@ -32,7 +32,7 @@
 | [design/04_lean_criteria.md](design/04_lean_criteria.md) | Lean で確かめる性質と合格基準（固定） |
 | [design/05_playtest.md](design/05_playtest.md) | 試遊のチェック項目 |
 | [design/06_cpu_play.md](design/06_cpu_play.md) | ブラウザの CPU 対戦で決めたこと |
-| [design/07_ui.md](design/07_ui.md) | 画面の見た目と演出の決め方 |
+| [design/07_ui.md](design/07_ui.md) | 画面の見た目、演出、音の決め方 |
 | [design/sim4.c](design/sim4.c) | 模擬対戦のプログラム（証明ではない） |
 | [site/](site/) | 紹介サイト（ビルド不要の静的な HTML） |
 
