@@ -28,7 +28,7 @@ const voice = JSON.parse(readFileSync(join(VOICE, 'durations.json'), 'utf8'));
 const seconds = Object.fromEntries(voice.lines.map((l) => [l.id, l.seconds]));
 
 // ---- 画面 ----
-const W = 1280, H = 720, GAME = 800, DPR = 1, LINE_GAP = 0.15, TAIL = 0.45;
+const W = 1280, H = 720, GAME = 800, DPR = 1, LINE_GAP = 0.15, TAIL = 0.45, SILENT_HOLD = 4;
 const esc = (s) => s.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
 const STAGE = `<!doctype html><meta charset="utf-8"><style>
 @font-face { font-family: Cap; src: url(/__font.ttf); font-weight: 100 900; }
@@ -175,17 +175,18 @@ try {
     if (current) await current();
     const s = scenes.find((x) => x.id === name);
     assert.ok(s, `場面が無い: ${name}`);
-    for (const key of ['chapter', 'title', 'now', 'why', 'you']) await js(`document.getElementById('${key}').textContent = ${JSON.stringify(s[key])}`);
+    const shown = { ...s, chapter: s.chapter ?? chapters.at(-1).label };
+    for (const key of ['chapter', 'title', 'now', 'why', 'you']) await js(`document.getElementById('${key}').textContent = ${JSON.stringify(shown[key])}`);
     assert.ok(await js(`(() => { const e = document.getElementById('you'); return e.getBoundingClientRect().bottom <= ${H - 40}; })()`), `説明がはみ出す: ${name}`);
     await rings(...targets);
     let at = now() + 0.2;
-    if (chapters.at(-1)?.label !== s.chapter) chapters.push({ t: Math.max(0, Math.floor(at - 0.2)), label: s.chapter });
+    if (chapters.at(-1)?.label !== shown.chapter) chapters.push({ t: Math.max(0, Math.floor(at - 0.2)), label: shown.chapter });
     for (let i = 0; i < s.say.length; i++) {
       starts.push({ id: `${name}-${i}`, at, seconds: seconds[`${name}-${i}`] });
       at += seconds[`${name}-${i}`] + LINE_GAP;
     }
     const readable = (s.now + s.why + s.you).length / 9;
-    const end = Math.max(at + TAIL, now() + readable);
+    const end = s.say.length ? Math.max(at + TAIL, now() + readable) : now() + SILENT_HOLD;
     current = async () => { await sleep((end - now()) * 1000); await aligned(name); await rings(); current = null; };
   };
   const done = () => current?.();
@@ -221,7 +222,7 @@ try {
   await until(button('使わずに時計を返す'));
   step('clock');
   await sleep(1200);
-  await scene('topic', '.center .letter', '#panel p b', '#board button.open');
+  await scene('topic', '.center .letter', ['#panel p', '置く指'], '#board button.open');
   await done();
   await click(button('使わずに時計を返す'));
   let x = step('place');
@@ -244,9 +245,9 @@ try {
   x = step('designate');
   await until(button(FINGERS[x.finger]));
   await scene('designate', '#panel button', '.plate.cpu');
-  await sleep(4500);
-  await click(button(FINGERS[x.finger]));
   await done();
+  await click(button(FINGERS[x.finger]));
+  await scene('cpu');
   await until(button('次へ'));
   await scene('bluff', li('のえる'));
   await done();
@@ -281,6 +282,7 @@ try {
   await click(button('伏せない'));
 
   // 3 CPU
+  await scene('cpu');
   await until(button('次へ'));
   await sleep(1500);
   await next();
@@ -312,6 +314,7 @@ try {
   await click(button('伏せない'));
 
   // 5 CPU が崩れる
+  await scene('cpu');
   await until(button('次へ'));
   await scene('collapse', li('崩れた'), '.plate.you .pts');
   await done();
@@ -335,9 +338,9 @@ try {
   await until(button('伏せない'));
   step('pass');
   await rings('#panel button:nth-of-type(n+2)');
-  await sleep(2500);
-  await click(button('「しばり」を伏せる'));
   await done();
+  await click(button('「しばり」を伏せる'));
+  await scene('cpu');
 
   // 7 CPU
   await until(button('次へ'));
@@ -349,12 +352,12 @@ try {
   step('unwind');
   await until(button('ほどく（'));
   await scene('force', '#panel button', '.plate.you .pips');
-  await sleep(5000);
-  await click(button('ほどく（'));
   await done();
+  await click(button('ほどく（'));
+  await scene('reveal');
   x = step('clock');
   await until(button('使わずに時計を返す'));
-  await scene('yubime', li('指を指定'), '#panel p b');
+  await scene('yubime', li('指を指定'), ['#panel p', '置く指']);
   await sleep(5000);
   await click(button('使わずに時計を返す'));
   let y = step('place');
@@ -367,11 +370,11 @@ try {
   step('pass');
   await click(button('伏せない'));
 
-  // 9 CPU
+  // 9 CPU。「次へ」を押すと次の番の指定が始まるので、押さずに終える
+  await scene('cpulast');
   await until(button('次へ'));
-  await sleep(1500);
-  await next();
-  await sleep(2500);
+  await sleep(3500);
+  step('next');
   await scene('outro', '.plate.you .pts');
   await done();
   await sleep(800);
