@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ゆびがらみ — CPU と遊ぶ（試作中）</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header>
+  <a href="../">← 紹介ページ</a>
+  <h1>ゆびがらみ</h1>
+  <span class="badge">試作中・バランス未検証</span>
+</header>
+
+<main id="intro">
+  <p>しりとりで相手の指を追いつめるゲームです。CPU と1対1で8周（あなた8手番、CPU 8手番）遊びます。</p>
+  <ol>
+    <li>受け取った字の<b>組のマス</b>に指を置き、その字で始まる名詞を言います。置いた指は残ります。</li>
+    <li>言葉の最後の字が、相手の<b>次の指の行き先と言葉の頭</b>になります。</li>
+    <li>指を2本以上ためてから「ほどく」と点（2本=2、3本=5、4本=9）。4本で必ずほどきます。</li>
+    <li>時間切れ、指が届かない、「ん」で終わると「崩れ」。指を失い、字を渡した側に点が入ります。</li>
+  </ol>
+  <p>いま何をすればよいかは、遊ぶ画面の上に出ます。くわしくは下の「決まりと、実物との違い」へ。</p>
+
+  <fieldset>
+    <label>1手番の時間
+      <select id="opt-time">
+        <option value="30">30秒（実物と同じ）</option>
+        <option value="60" selected>60秒（文字を打つ分を足した）</option>
+        <option value="90">90秒</option>
+        <option value="0">無制限（はじめての練習に）</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="opt-stumble" checked> CPU もときどき言葉に詰まる</label>
+  </fieldset>
+  <button id="start" class="primary" disabled>辞書を読み込んでいます…</button>
+
+  <details open>
+    <summary>決まりと、実物との違い</summary>
+    <h3>実物と違うところ</h3>
+    <ul>
+      <li><b>指は実際には置きません。</b>マスを押すと、そこに指が乗ったことになります。同じ手の2本の指が届く距離を決めておき、届くマスだけを選べます。実際の手の大きさや体勢とは違います。</li>
+      <li>指が離れる・ずれる・ぶつかるといった体の失敗は起きません。</li>
+      <li>指サイコロ、札、点は画面が扱います。指が置けるのは自分の手番だけです。</li>
+      <li>言葉は打ち込みます。時間は30秒ではなく、はじめは60秒です。辞書に無い名詞かを確かめる間は、時計が止まります。</li>
+      <li>多数決の代わりに、辞書に無い言葉は<b>あなたが自分で「認める」</b>を選べます。CPU はよく使う名詞だけを言います。</li>
+      <li>マスは一度目に押すと下見、同じマスをもう一度押すと決定です（実物はふれたら決定）。</li>
+      <li>画面の先手決めのサイコロや CPU の手番は自動で進みます。</li>
+    </ul>
+    <h3>言葉の決まり</h3>
+    <ul>
+      <li>2文字以上の名詞。このゲームで一度使った言葉は使えません。ひらがなでもカタカナでも同じです。</li>
+      <li>最後の字: 長音「ー」は前の字、小さい字は大きい字、「を」は「お」、「ゔ」は「う」。「ん」は崩れで、言い直せません。</li>
+      <li>濁音・半濁音は、清音にして始めてもかまいません（が→「か」）。清音に点々は足せません。</li>
+      <li>直近3回に渡された字で終わる言葉は使えません（濁点は無視）。</li>
+    </ul>
+    <h3>札（手札は4枚まで。自分の手番の終わりに1枚引く）</h3>
+    <ul>
+      <li><b>しばり</b>（攻め・伏せて渡す）: 相手の次の言葉は4文字以上。</li>
+      <li><b>ゆび指定</b>（攻め・伏せて渡す）: 相手の次の指を、渡した側が選ぶ。</li>
+      <li><b>なかま</b>（守り・自分の手番で使う）: お題と同じ組のどの字で始めてもよい。</li>
+      <li><b>どこでも</b>（守り・自分の手番で使う）: 空いているどのマスに置いてもよい。</li>
+      <li>守り札を伏せて渡すと「はったり」。効き目はありません。</li>
+    </ul>
+    <h3>点と勝ち</h3>
+    <ul>
+      <li>ほどく点: 1本=0、2本=2、3本=5、4本=9。8手番目の終わりに残った指は自動でほどきます。</li>
+      <li>崩し点: 崩れた側の指の本数（置こうとした1本も数える）。最低2点、最高4点。始まり札の手番は0点。</li>
+      <li>点が多い方の勝ち。同点なら崩れが少ない方。それも同じなら引き分け。点は隠して持つので、CPU の点は最後まで見えません。</li>
+    </ul>
+  </details>
+</main>
+
+<main id="game" hidden>
+  <div id="status"></div>
+  <div class="layout">
+    <div>
+      <div id="board"></div>
+      <p class="legend">指の札: <span class="token you">あ</span>=あなた <span class="token cpu">C</span>=CPU ／ 光るマス=いま置ける ／ ×=指が届かない</p>
+    </div>
+    <div>
+      <section id="panel" aria-live="polite"></section>
+      <section id="hand"></section>
+      <section><h2>これまで</h2><ol id="log" reversed></ol></section>
+    </div>
+  </div>
+</main>
+
+<main id="result" hidden></main>
+
+<footer>
+  言葉の判定と CPU の語彙には <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project">JMdict</a>
+  （© Electronic Dictionary Research and Development Group）を加工して使っています。
+  <a href="data/LICENSE.txt">出典とライセンス（CC BY-SA 4.0）</a> <span id="dict-date"></span><br>
+  記録はこの端末の中だけで扱い、外に送りません。
+</footer>
+<script type="module" src="main.js"></script>
+</body>
+</html>

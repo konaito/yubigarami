@@ -1,0 +1,27 @@
+出典と辞書のライセンス
+
+このフォルダの common.tsv と nouns.txt は、JMdict/EDICT の辞書ファイルから
+名詞の読み（と、よく使う語の表記）を取り出して作った派生物です。
+
+  JMdict/EDICT: https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project
+  著作権: James William Breen と The Electronic Dictionary Research and Development Group (EDRDG)
+  EDRDG のライセンス: https://www.edrdg.org/edrdg/licence.html
+  取得元（JSON への変換）: https://github.com/scriptin/jmdict-simplified
+  元データの日付: version.json の jmdictDate
+
+This application uses the JMdict/EDICT dictionary files. These files are the property of
+the Electronic Dictionary Research and Development Group, and are used in conformance
+with the Group's licence.
+
+加えた変更: 名詞・代名詞の語義を持つ語の読みだけを取り出し、カタカナをひらがなにし、
+卑語・差別語などの印がある語義と2文字未満・13文字以上の読みを除き、
+よく使う語（common.tsv）とそれ以外（nouns.txt）に分けました。
+
+この2つのファイルは、元の辞書と同じ Creative Commons Attribution-ShareAlike 4.0
+International (CC BY-SA 4.0) で配布します。全文は LICENSE-CC-BY-SA-4.0.txt。
+  https://creativecommons.org/licenses/by-sa/4.0/
+
+更新の手順（EDRDG のライセンスは定期的な更新を求めています。月に1回を目安）:
+  1. jmdict-simplified の最新の配布から jmdict-eng の JSON を取る
+  2. node site/play/tools/build-dict.mjs <その JSON> を実行する
+  3. npm test を流してコミットする
