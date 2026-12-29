@@ -1,0 +1,29 @@
+/* 寸法は実寸（mm）。画面では横にスクロールして見る。 */
+.preview { overflow-x:auto; }
+.sheet { display:none; background:#fff; width:max-content; margin:1rem auto; padding:4mm; border:1px solid var(--line); text-align:center; line-height:1.4; }
+body[data-mode="cards"] .cardsheet, body[data-mode="a4"] .a4, body[data-mode="a3"] .a3 { display:block; }
+.sheet p { margin:0 0 2mm; font-size:9pt; }
+.sheet .board { width:270mm; max-width:none; margin:0 auto 2mm; }
+.sheet .board.part { width:135mm; grid-template-columns:repeat(3, 1fr); }
+.cards { display:grid; grid-template-columns:repeat(2, 85mm); justify-content:center; margin-bottom:4mm; }
+.card { height:54mm; border:1px dashed #777; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:3mm;
+  -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+.card b { font-size:18pt; }
+.card b.big { font-size:44pt; line-height:1.2; }
+.cards.small { grid-template-columns:repeat(4, 44mm); }
+.cards.small .card { height:44mm; }
+.cards.token { grid-template-columns:repeat(8, 22mm); }
+.cards.token .card { height:22mm; padding:1mm; }
+.cards.token b { font-size:12pt; }
+.record { width:180mm; font-size:9pt; }
+.record td { height:7.6mm; padding:0 2mm; }
+.record th:nth-child(-n+2) { width:16mm; }
+
+@media print {
+  body { background:#fff; }
+  header.top, footer, main > :not(.preview) { display:none; }
+  main { max-width:none; margin:0; padding:0; }
+  .preview { overflow:visible; }
+  .sheet { border:0; padding:0; margin:0 auto; break-after:page; }
+  .sheet:last-child { break-after:auto; }
+}
