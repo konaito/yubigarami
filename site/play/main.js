@@ -119,7 +119,7 @@ function slammed(player) {
 
 // ---- 時計 ----
 function startClock() {
-  F.clearFx(); // 時計が動く間は、盤に何も重ねない
+  F.clearFx({ keepSounds: true }); // 時計が動く間は、盤に何も重ねない
   ui.beeped = 0;
   ui.left = opts.seconds * 1000;
   ui.used = 0;

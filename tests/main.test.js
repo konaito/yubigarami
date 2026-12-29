@@ -286,3 +286,20 @@ test('辞書に無い言葉の問いの間は、警告音と BGM が止まる', 
   g.wait(20000);
   assert.equal(A.soundLog().length, before);
 });
+
+test('打つ音は、変換中は鳴らさず、確定で1回だけ鳴る。相手の得点と崩れは、側が記録に残る', async (t) => {
+  const g = await startGame(t, 1, 0);
+  g.press('使わずに時計を返す');
+  g.$('board').children.find((c) => c.onclick).onclick();
+  g.$('board').children.find((c) => c.onclick).onclick();
+  const input = g.$('word');
+  const typed = () => A.soundLog().filter((e) => e.name === 'type').length;
+  now += 1000;
+  for (let i = 0; i < 5; i++) input.oninput({ isComposing: true });
+  assert.equal(typed(), 0);
+  input.oncompositionend();
+  input.oninput({ isComposing: false });
+  assert.equal(typed(), 1);
+  g.press('あきらめる');
+  assert.deepEqual(A.soundLog().find((e) => e.name === 'collapse').opts, { good: false });
+});

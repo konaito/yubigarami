@@ -17,6 +17,7 @@ function node(cls, html, parent) {
 let layer = null;
 let queue = Promise.resolve();
 let generation = 0;
+const waiting = new Set(); // まだ見せていない演出の音
 function stage() {
   layer ??= node('fx', '', document.body);
   layer.setAttribute('aria-hidden', 'true'); // 同じ内容は、操作の欄の一覧が読み上げる
@@ -24,14 +25,17 @@ function stage() {
 }
 /** 見せ物を1つ、順番に出す。進行は待たない。音は見せ始めに鳴らし、当たりの秒を演出にも使う */
 function show(cls, html, ms, ...snds) {
-  if (!hasDom()) return snds.forEach((n) => play(n));
+  if (!hasDom()) return snds.forEach(([name, opts]) => play(name, opts));
   const mine = generation;
+  const sounds = () => snds.forEach(([name, opts]) => play(name, opts));
+  waiting.add(sounds);
   queue = queue.then(() => new Promise((done) => {
     if (mine !== generation) return done();
+    waiting.delete(sounds);
     const n = node(`pop ${cls}`, html, stage());
     place(n);
-    snds.forEach((name) => play(name));
-    const main = snds.findLast((name) => SOUNDS[name].impact !== undefined);
+    sounds();
+    const main = snds.map(([name]) => name).findLast((name) => SOUNDS[name].impact !== undefined);
     if (main) impact(main, n);
     setTimeout(() => { n.remove(); done(); }, ms);
   }));
@@ -44,9 +48,11 @@ function place(n) {
   n.style.left = `${r.left + r.width / 2}px`;
   n.style.top = `${Math.max(half, Math.min(innerHeight - half, r.top + r.height / 2))}px`;
 }
-/** 残っている見せ物を捨てる（新しいゲーム、自分の入力の番） */
-export function clearFx() {
+/** 残っている見せ物を捨てる。keepSounds なら、まだ見せていない演出の音はここで鳴らす（出来事の音は落とさない） */
+export function clearFx({ keepSounds = false } = {}) {
   generation++;
+  if (keepSounds) waiting.forEach((sounds) => sounds());
+  waiting.clear();
   if (layer) layer.innerHTML = '';
   queue = Promise.resolve();
 }
@@ -108,29 +114,29 @@ export function playEvents(events, text) {
     const who = text.who(e.player);
     switch (e.type) {
       case 'first':
-        show(side, `<div class="dice">${die(e.rolls[0])}<b>対</b>${die(e.rolls[1])}</div><p>${who}が先手！</p>`, 1100, 'dice');
+        show(side, `<div class="dice">${die(e.rolls[0])}<b>対</b>${die(e.rolls[1])}</div><p>${who}が先手！</p>`, 1100, ['dice']);
         break;
       case 'roll':
-        show(side, `<div class="dice">${die(e.roll)}</div><p>${who}の指は <strong>${e.finger === undefined ? '好きな指' : text.finger(e.finger)}</strong></p>`, 950, 'dice');
+        show(side, `<div class="dice">${die(e.roll)}</div><p>${who}の指は <strong>${e.finger === undefined ? '好きな指' : text.finger(e.finger)}</strong></p>`, 950, ['dice']);
         break;
       case 'finger':
-        show(side, `<p>${e.designated ? `${who}が指を指定` : who}</p><strong class="big">${text.finger(e.finger)}</strong>`, 800, 'pick');
+        show(side, `<p>${e.designated ? `${who}が指を指定` : who}</p><strong class="big">${text.finger(e.finger)}</strong>`, 800, ['pick']);
         break;
       case 'reveal': {
         const bluff = text.isDefense(e.card);
         show(`card-pop ${bluff ? 'bluff' : 'attack'}`,
           `<div class="flipcard"><div class="face back">伏</div><div class="face front">${text.card(e.card)}</div></div><p><strong>${bluff ? 'はったり！ 何も起きない' : text.effect(e.card)}</strong></p>`,
-          1300, 'card-flip', ...(bluff ? ['bluff'] : [e.card]));
+          1300, ['card-flip'], bluff ? ['bluff'] : [e.card, { good: e.player !== 0 }]);
         break;
       }
       case 'pass':
-        show(`fly-card ${side}`, '<div class="face back">伏</div><p>札を伏せた</p>', 700, 'card-hide');
+        show(`fly-card ${side}`, '<div class="face back">伏</div><p>札を伏せた</p>', 700, ['card-hide']);
         break;
       case 'defense':
-        show(`card-pop ${side}`, `<div class="face front">${text.card(e.card)}</div><p>${who}の守り札</p>`, 800, 'guard');
+        show(`card-pop ${side}`, `<div class="face front">${text.card(e.card)}</div><p>${who}の守り札</p>`, 800, ['guard']);
         break;
       case 'word':
-        show(`relay from-${side}`, `<p>${who}「${text.word(e)}」</p><div class="glyph">${e.next}</div><p>${e.player === 0 ? 'CPU' : 'あなた'}に渡った！</p>`, 1200, 'word-ok', 'throw');
+        show(`relay from-${side}`, `<p>${who}「${text.word(e)}」</p><div class="glyph">${e.next}</div><p>${e.player === 0 ? 'CPU' : 'あなた'}に渡った！</p>`, 1200, ['word-ok'], ['throw']);
         break;
       case 'badWord':
         play('word-ng');
@@ -138,12 +144,12 @@ export function playEvents(events, text) {
       case 'unwind':
         if (e.points) {
           const snd = `score-${Math.min(e.count, 4)}`;
-          show(`score ${side} n${e.count}`, `<p>${who}がほどいた</p><strong class="big">+${e.points}点</strong>`, 1100, snd);
+          show(`score ${side} n${e.count}`, `<p>${who}がほどいた</p><strong class="big">+${e.points}点</strong>`, 1100, [snd, { good: e.player === 0 }]);
           if (hasDom()) burst(e.count * 16, side, SOUNDS[snd].impact);
-        } else show(side, `<p>${who}がほどいた（0点）</p>`, 700, 'score-0');
+        } else show(side, `<p>${who}がほどいた（0点）</p>`, 700, ['score-0']);
         break;
       case 'collapse':
-        show('collapse', `<strong class="big">崩れ！</strong><p>${who}：${text.reason(e.reason)}${e.points ? `<br>${text.who(e.to)}に +${e.points}点` : ''}</p>`, 1500, 'collapse');
+        show('collapse', `<strong class="big">崩れ！</strong><p>${who}：${text.reason(e.reason)}${e.points ? `<br>${text.who(e.to)}に +${e.points}点` : ''}</p>`, 1500, ['collapse', { good: e.player !== 0 }]);
         break;
       default:
     }
@@ -162,7 +168,7 @@ function shake(level, at) {
 /** 勝敗。won: true / false / null（引き分け） */
 export function fanfare(won) {
   const name = won === null ? 'draw' : won ? 'win' : 'lose';
-  if (hasDom()) clearFx();
+  if (hasDom()) clearFx({ keepSounds: true });
   play(name);
   if (!hasDom()) return;
   impact(name);

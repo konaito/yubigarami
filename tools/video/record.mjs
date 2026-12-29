@@ -86,7 +86,7 @@ try {
   await sleep(500);
   await js(`document.fonts.load('700 21px Cap', 'あ字').then((f) => { if (!f.length) throw new Error('字幕のフォントを読めない'); })`);
   await until(`d?.getElementById('start') && !d.getElementById('start').disabled`);
-  await app(`localStorage.setItem('yubigarami-se', '0'); localStorage.setItem('yubigarami-bgm', '0')`);
+  await app(`localStorage.setItem('mute', '1')`);
 
   const frames = [];
   onFrame = ({ data, sessionId, metadata }) => {

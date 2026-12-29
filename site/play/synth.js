@@ -227,17 +227,19 @@ export const SOUNDS = {
   },
   shibari: {
     priority: 5, impact: 0.55, duck: 0.9,
-    build(k) {
+    build(k, { good = false }) {
       for (const [i, at] of [0.34, 0.39, 0.44, 0.49].entries()) { k.clack(at, 0.6, 3400 - i * 300); k.tone(at, 1244 - i * 90, 0.12, 0.1, { type: 'square' }); }
       k.boom(0.55, 1);
-      k.chord(0.55, [110, 117, 165], 0.7, 0.13);
+      if (good) cheer(k, 0.6);
+      else k.chord(0.55, [110, 117, 165], 0.7, 0.13);
     },
   },
   yubi: {
     priority: 5, impact: 0.55, duck: 0.9,
-    build(k) {
+    build(k, { good = false }) {
       k.riser(0.32, 0.22, 0.7);
       k.boom(0.55, 0.9);
+      if (good) return cheer(k, 0.6);
       k.chord(0.55, [147, 208], 0.55, 0.16);
       k.tone(0.55, 988, 0.4, 0.14, { type: 'square', to: 494, wet: 0.5 });
     },
@@ -270,7 +272,8 @@ export const SOUNDS = {
   'score-0': { priority: 2, build: (k) => { k.tone(0, 330, 0.2, 0.18, { type: 'triangle', to: 262 }); } },
   'score-2': {
     priority: 5, impact: 0.3, duck: 0.8,
-    build(k) {
+    build(k, { good = true }) {
+      if (!good) return taken(k, 2);
       for (const [i, f] of [523, 659, 784].entries()) k.tone(i * 0.08, f, 0.12, 0.16, { type: 'square' });
       k.boom(0.3, 0.45);
       k.chord(0.3, [523, 784, 1047], 0.5, 0.08);
@@ -279,7 +282,8 @@ export const SOUNDS = {
   },
   'score-3': {
     priority: 5, impact: 0.3, duck: 1.2,
-    build(k) {
+    build(k, { good = true }) {
+      if (!good) return taken(k, 3);
       k.riser(0, 0.28, 0.8);
       k.boom(0.3, 0.8);
       k.chord(0.3, [523, 659, 784], 0.35, 0.09);
@@ -290,7 +294,8 @@ export const SOUNDS = {
   },
   'score-4': {
     priority: 6, impact: 0.3, duck: 1.9,
-    build(k) {
+    build(k, { good = true }) {
+      if (!good) return taken(k, 4);
       k.riser(0, 0.3, 1);
       k.boom(0.3, 1);
       for (const [i, f] of [523, 659, 784, 1047, 1319, 1568].entries()) k.tone(0.3 + i * 0.06, f, 0.14, 0.14, { type: 'square', wet: 0.4 });
@@ -303,7 +308,8 @@ export const SOUNDS = {
   },
   collapse: {
     priority: 6, impact: 0.25, duck: 1.6,
-    build(k) {
+    build(k, { good = false }) {
+      if (good) cheer(k, 0.7);
       k.tone(0, 240, 0.26, 0.2, { type: 'sawtooth', to: 420, attack: 0.2 });
       k.boom(0.25, 1);
       k.tone(0.25, 320, 0.9, 0.25, { type: 'sawtooth', to: 40, wet: 0.5 });
@@ -339,6 +345,19 @@ export const SOUNDS = {
     },
   },
 };
+
+/** あなたに良い出来事の締め。明るい長調で駆け上がる */
+function cheer(k, at) {
+  for (const [i, f] of [523, 659, 784, 1047, 1319].entries()) k.tone(at + i * 0.07, f, 0.22, 0.2, { type: 'square', wet: 0.4 });
+  k.sparks(at + 0.3, 0.8);
+}
+
+/** 相手の得点。当たりの強さは同じで、低い短調で下がる。本数が多いほど長い */
+function taken(k, count) {
+  k.riser(0, 0.28, 0.4);
+  k.boom(0.3, 0.4 + count * 0.15);
+  for (const [i, f] of [440, 349, 294, 233, 175].slice(0, count + 1).entries()) k.chord(0.3 + i * 0.16, [f, f * 1.19], i === count ? 0.7 : 0.18, 0.09);
+}
 
 /** 効果音を1つ、when（ctx の時刻）から組み立てる */
 export function scheduleSound(bus, name, when, opts = {}) {
