@@ -178,7 +178,7 @@ footer { font-size: .72rem; color: var(--sub); border-top: 1px solid var(--line)
   .plate .pips { align-self: center; }
   .letter { font-size: 1.6rem; }
   #panel { padding: 4px 8px; position: relative; }
-  #panel:has(.timer) > p:not(.todo):not(.timer):not(.msg):not(.banned):not(.note), #panel:has(.timer) > ul, #panel:has(.timer) .steps { display: none; }
+  #panel:has(.timer) > p:not(.todo):not(.timer):not(.msg):not(.banned):not(.note):not(.ask), #panel:has(.timer) > ul, #panel:has(.timer) .steps { display: none; }
   #panel:has(.timer) .todo { padding-right: 6.5em; font-size: .95rem; }
   #panel .timer { position: absolute; top: 4px; right: 8px; margin: 0; }
   #panel form.waiting { display: none; }
@@ -195,7 +195,7 @@ footer { font-size: .72rem; color: var(--sub); border-top: 1px solid var(--line)
 
 /* 文字のキーボードが出ている間: 見えている高さに、お題・入力・盤を収める */
 body.kb { overflow: hidden; }
-body.kb > header, body.kb > footer, body.kb #hand, body.kb #hand ~ section, body.kb .legend, body.kb .steps, body.kb .note:not(.banned):not(#preview), body.kb #panel > p:not(.timer):not(.msg):not(.todo):not(.banned), body.kb #panel ul { display: none; }
+body.kb > header, body.kb > footer, body.kb #hand, body.kb #hand ~ section, body.kb .legend, body.kb .steps, body.kb .note:not(.banned):not(.hint):not(#preview), body.kb #panel > p:not(.timer):not(.msg):not(.todo):not(.banned):not(.hint):not(.ask), body.kb #panel ul { display: none; }
 body.kb #game { position: fixed; left: 0; right: 0; top: var(--vvt); height: var(--vvh); display: flex; flex-direction: column; padding: 4px 8px; background: var(--bg); z-index: 5; }
 body.kb .plate { padding: 0 6px; } body.kb .plate .sub, body.kb .plate .pips, body.kb .center .what, body.kb .center .round { display: none; }
 body.kb .plate .pts { font-size: .9rem; }
@@ -205,13 +205,21 @@ body.kb .layout { flex: 1; min-height: 0; display: flex; flex-direction: column;
 body.kb .layout > div:last-child { display: contents; }
 body.kb #panel { padding: 2px 8px; position: relative; order: -1; }
 body.kb #panel .banned { font-size: .72rem; margin: 0; }
-body.kb #panel button:not(form button) { display: none; }
+body.kb #panel button:not(form button):not(.ask) { display: none; }
+body.kb #panel .hint, body.kb #panel .ask { font-size: .76rem; margin: 0; }
+body.kb #panel button.ask { font-size: .85rem; padding: 4px 10px; margin: 2px 3px 6px; }
+/* 問いに答える間は、ボタンを横に並べ、打つときの補足を畳み、時計の「（停止中）」の場所を空ける */
+body.kb #panel:has(.ask) { display: block; }
+body.kb #panel:has(.ask) :is(.banned, .hint, #preview) { display: none; }
+body.kb #panel:has(.ask) .todo { font-size: .76rem; padding-right: 11.5em; margin-bottom: 6px; }
 body.kb #panel .timer { position: absolute; top: 2px; right: 8px; font-size: .95rem; margin: 0; }
 body.kb #panel .todo { font-size: .85rem; margin: 0; padding-right: 5.5em; }
 body.kb #panel .msg { font-size: .8rem; min-height: 0; margin: 0; }
 body.kb #panel #preview { margin: 0; }
 body.kb .tablecol { flex: 1; min-height: 0; container-type: size; display: grid; place-items: center; }
 body.kb #table { padding: 18px 0; width: min(100cqw, calc(100cqh - 36px)); }
+body.kb #board .label { font-size: min(1.5rem, 7cqmin); } body.kb #board .held .label, body.kb #board .g-none .label { font-size: min(.65rem, 5cqmin); } body.kb #board .mark { display: none; }
+@container (max-height: 150px) { body.kb #table { display: none; } } /* つぶれた盤は出さない */
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

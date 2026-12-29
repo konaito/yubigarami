@@ -295,6 +295,7 @@ function renderPanel() {
     if (!can) add('<p class="msg">この指はどのマスにも届きません。「どこでも」が無ければ崩れます。</p>');
     const go = (card) => () => {
       G.useDefense(s, card);
+      if (card) F.sound('card');
       if (!G.reachableCells(s).length) return report(() => G.collapse(s, 'reach'));
       startClock();
       render();
@@ -307,8 +308,8 @@ function renderPanel() {
     steps(placed ? 2 : 1);
     todo(!placed ? `① 光るマスを選ぶ（${FINGERS[s.finger]}）${ui.preview !== null ? ' → 同じマスをもう一度押すと決定' : ''}` : `② 「${s.topic}」で始まる名詞を打つ${s.shibari ? '（しばり: 4文字以上）' : ''}`);
     add(topic + `<p id="clock" class="timer"></p>` + banned);
-    if (s.defense === 'nakama') add(`<p class="note">なかま: 「${[...GROUPS[groupOf(s.topic)].chars].join('')}」のどれで始めてもよい</p>`);
-    else if (seion(s.topic) !== s.topic) add(`<p class="note">「${seion(s.topic)}」で始めてもよい</p>`);
+    if (s.defense === 'nakama') add(`<p class="note hint">なかま: 「${[...GROUPS[groupOf(s.topic)].chars].join('')}」のどれで始めてもよい</p>`);
+    else if (seion(s.topic) !== s.topic) add(`<p class="note hint">「${seion(s.topic)}」で始めてもよい</p>`);
     const form = document.createElement('form');
     form.innerHTML = '<input id="word" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ひらがな・カタカナ" aria-label="言葉"> <button class="primary">言う</button><p id="preview" class="note"></p>';
     if (!placed) form.className = 'waiting'; // 狭い画面では、指を置くまで入力欄を隠して盤を見せる
@@ -331,8 +332,10 @@ function renderPanel() {
     };
     add(`<p class="msg">${esc(ui.message)}</p>`);
     if (ui.unknown) {
-      add(`<p>「${esc(ui.unknown)}」は名詞で、ほかの人にも通じる言葉ですか？（時計は止まっています）</p>`);
-      panel.append(button('名詞なので認める', () => submit(true)), button('言い直す', () => { ui.unknown = null; ui.running = true; ui.message = ''; ui.draft = ''; render(); }));
+      add(`<p class="ask">「${esc(ui.unknown)}」は名詞で、ほかの人にも通じる言葉ですか？（時計は止まっています）</p>`);
+      const answers = [button('名詞なので認める', () => submit(true)), button('言い直す', () => { ui.unknown = null; ui.running = true; ui.message = ''; ui.draft = ''; render(); })];
+      for (const b of answers) b.className += ' ask';
+      panel.append(...answers);
     } else panel.append(button('あきらめる（崩れ）', () => { if (confirm('崩れにします。よいですか？')) failWord('time'); }));
     if (placed) input.focus({ preventScroll: true });
     drawClock();
@@ -375,7 +378,8 @@ function render() {
   fit();
   $('hand').innerHTML = `<h2>あなたの手札</h2>${me.hand.map((c) => `<span class="card ${DEFENSE.includes(c) ? 'def' : 'atk'}"><b>${CARDS[c]}</b>（${DEFENSE.includes(c) ? '守り' : '攻め'}）</span>`).join('') || 'なし'}`;
   $('log').innerHTML = s.log.map((e) => `<li>${esc(sentence(e))}</li>`).reverse().join('');
-  F.playEvents(events, fxText);
+  // 時計が動く間（守り札を使った直後）は、演出を出さない
+  F.playEvents(ui.running ? [] : events, fxText);
 }
 
 // ---- 画面の大きさ。文字のキーボードが出たら、お題と入力と盤を、見える高さに収める ----
@@ -448,6 +452,8 @@ drawMute();
 globalThis.visualViewport?.addEventListener('resize', fit);
 globalThis.visualViewport?.addEventListener('scroll', fit);
 addEventListener('resize', drawFingers);
+// 入力中にボタンを押しても焦点を移さない。移ると押している途中で配置が変わり、押したことにならない
+addEventListener('mousedown', (e) => { if (document.activeElement?.id === 'word' && e.target.closest?.('button')) e.preventDefault(); });
 addEventListener('focusin', fit);
 addEventListener('focusout', () => setTimeout(fit, 100));
 addEventListener('beforeunload', (e) => { if (s && s.phase !== 'over') e.preventDefault(); });
