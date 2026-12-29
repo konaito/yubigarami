@@ -26,6 +26,7 @@ function element() {
     append(...c) { this.children.push(...c); },
     insertAdjacentHTML(_, h) { this.html += h; },
     focus() {},
+    querySelector: () => ({ after() {} }),
   };
 }
 
@@ -151,4 +152,45 @@ test('遊び方の動画を開いている間は、残り時間が減らない',
   g.$('howto').open = false;
   g.wait(2000);
   assert.equal(g.$('clock').textContent, '残り 56 秒');
+});
+
+/** 自分の番は1手番目から崩れて流し、8手番目だけ言葉を通す */
+function playToLastWord(g) {
+  const vocabulary = readFileSync(new URL('../site/play/data/common.tsv', import.meta.url), 'utf8').trim().split('\n').map((l) => l.split('\t')[0]);
+  const form = () => g.$('panel').children.find((c) => c.onsubmit);
+  let mine = 0;
+  for (let i = 0; i < 2000; i++) {
+    if (g.has('次へ')) g.press('次へ');
+    else if (g.has('持ち続ける')) g.press('持ち続ける');
+    else if (g.screen().includes('サイコロは6。置く指を')) g.press('');
+    else if (g.has('使わずに時計を返す') || g.has('崩れる')) {
+      mine++;
+      g.press(g.has('崩れる') ? '崩れる' : '使わずに時計を返す');
+      if (mine < 8) {
+        if (g.has('あきらめる')) g.press('あきらめる');
+        continue;
+      }
+      const cell = g.$('board').children.find((c) => c.onclick);
+      cell.onclick();
+      g.$('board').children.find((c) => c.onclick).onclick();
+      for (const word of vocabulary.filter((w) => !/[んン]$/.test(w))) {
+        g.$('word').value = word;
+        form().onsubmit({ preventDefault() {} });
+        if (!g.$('word') || g.screen().includes('次へ') || g.screen().includes('結果を見る') || g.$('result').hidden === false) return;
+        if (g.has('言い直す')) g.press('言い直す');
+      }
+      assert.fail('通る言葉が無い');
+    } else g.wait(700);
+  }
+  assert.fail('最後の手番まで進まない');
+}
+
+test('自分の最後の手番の結果を見せてから、勝敗の画面へ進む', async (t) => {
+  const g = await startGame(t, 1, 1);
+  playToLastWord(g);
+  assert.equal(g.$('result').hidden, true);
+  assert.match(g.screen(), /最後の手番が終わりました/);
+  assertWaits(g);
+  g.press('結果を見る');
+  assert.equal(g.$('result').hidden, false);
 });

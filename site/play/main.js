@@ -152,11 +152,11 @@ function failWord(reason) {
   ui.draft = '';
   report(() => G.collapse(s, reason));
 }
-/** 自分の操作で崩れたら、何が起きたかを見せて止まる */
+/** 自分の操作で崩れたか対局が終わったら、何が起きたかを見せて止まる */
 function report(action) {
   const turn = s.turn;
   action();
-  if (s.log.some((e) => e.turn === turn && e.type === 'collapse')) ui.cpuReport = turn;
+  if (s.phase === 'over' || s.log.some((e) => e.turn === turn && e.type === 'collapse')) ui.cpuReport = turn;
   proceed();
 }
 
@@ -255,7 +255,8 @@ function renderPanel() {
   const thisTurn = (turn) => `<ul class="note">${s.log.filter((e) => e.turn === turn && e.type !== 'over').map((e) => `<li>${esc(sentence(e))}</li>`).join('')}</ul>`;
 
   if (ui.cpuReport !== null) {
-    todo(s.order[ui.cpuReport] === CPU ? 'CPU の手番が終わりました。確かめて次へ' : 'あなたは崩れました。確かめて次へ');
+    const collapsed = s.log.some((e) => e.turn === ui.cpuReport && e.type === 'collapse');
+    todo(s.order[ui.cpuReport] === CPU ? 'CPU の手番が終わりました。確かめて次へ' : collapsed ? 'あなたは崩れました。確かめて次へ' : '最後の手番が終わりました。確かめて次へ');
     add(thisTurn(ui.cpuReport));
     panel.append(button(s.phase === 'over' ? '結果を見る' : '次へ', () => { ui.cpuReport = null; proceed(); }, true));
     return;
