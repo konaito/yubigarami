@@ -38,3 +38,5 @@ footer { margin-top:3rem; padding-bottom:2rem; color:var(--sub); font-size:.85re
 .cell.empty { background:#eee; }
 .mark { width:1.2em; height:1.2em; vertical-align:-.2em; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 @media print { .board { box-shadow:none; } }
+
+.howto-video { display: block; width: min(100%, 320px, 39vh); height: auto; margin: 8px auto; border-radius: 12px; }

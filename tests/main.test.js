@@ -139,3 +139,16 @@ test('CPU の最初の手番の後は、「次へ」を押すまで進まない�
   g.press('次へ');
   assertClockRuns(g);
 });
+
+test('遊び方の動画を開いている間は、残り時間が減らない', async (t) => {
+  const g = await startGame(t, 1, 0);
+  g.press('使わずに時計を返す');
+  g.wait(2000);
+  const before = g.$('clock').textContent;
+  g.$('howto').open = true;
+  g.wait(90000);
+  assert.equal(g.$('clock').textContent, before);
+  g.$('howto').open = false;
+  g.wait(2000);
+  assert.equal(g.$('clock').textContent, '残り 56 秒');
+});

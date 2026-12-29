@@ -12,13 +12,18 @@
 <header>
   <a href="../">← 紹介ページ</a>
   <h1>ゆびがらみ</h1>
-  <span class="badge">試作中・バランス未検証</span>
+  <span class="badge">試作中・<wbr>バランス未検証</span>
+  <button type="button" id="watch">▶ 動画</button>
   <button type="button" id="mute">🔊 音あり</button>
 </header>
 
 <main id="intro">
   <p class="catch">しりとりで、相手の指を<em>からませろ</em>。</p>
   <p class="sub">CPU と1対1の8周（あなた8手番、CPU 8手番）。</p>
+  <button type="button" id="watch-intro" class="watch-intro">
+    <img src="../assets/howto-poster.jpg" width="24" height="52" alt="">
+    <span><b>▶ 動画でルールを見る</b>約2分・字幕つき。見ずに遊んでもよい</span>
+  </button>
   <ol class="howto">
     <li><span class="ico">👇</span><b>受けた字のマスに指</b>字の組のマスを押して指を置き、その字で始まる名詞を打つ。指は残る。</li>
     <li><span class="ico">✉️</span><b>最後の字が相手へ</b>相手の次の指の行き先と、言葉の頭になる。</li>
@@ -50,6 +55,7 @@
       <li>言葉は打ち込みます。時間は30秒ではなく、はじめは60秒です。辞書に無い名詞かを確かめる間は、時計が止まります。</li>
       <li>守り札を選ぶボタンが、時計を返すボタンを兼ねます（実物は、守り札を出してから砂時計を返す）。</li>
       <li>このページが隠れている間（別のタブに切り替えた、ブラウザを最小化した、画面を消したなど）は、時計が止まります。別の窓を横に並べて見ているだけでは止まりません（実物の砂時計は進みます）。</li>
+      <li>遊び方の動画を開いている間は、時計が止まります（実物の砂時計は進みます）。</li>
       <li>多数決の代わりに、辞書に無い言葉は<b>あなたが自分で「認める」</b>を選べます。CPU はよく使う名詞だけを言います。</li>
       <li>マスは一度目に押すと下見、同じマスをもう一度押すと決定です（実物はふれたら決定）。</li>
       <li>画面の先手決めのサイコロや CPU の手番は自動で進みます。</li>
@@ -98,6 +104,14 @@
 </main>
 
 <main id="result" hidden></main>
+
+<dialog id="howto" aria-label="遊び方の動画">
+  <form method="dialog"><button class="primary">閉じて戻る</button></form>
+  <video id="howto-video" controls playsinline preload="none" width="720" height="1560" poster="../assets/howto-poster.jpg">
+    <source src="../assets/howto.mp4" type="video/mp4">
+  </video>
+  <p class="note">見ている間、対戦の時計は止まります。</p>
+</dialog>
 
 <footer>
   言葉の判定と CPU の語彙には <a href="https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project">JMdict</a>

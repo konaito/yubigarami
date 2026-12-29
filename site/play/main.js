@@ -116,7 +116,7 @@ function startClock() {
   clearInterval(ui.tick);
   ui.tick = setInterval(() => {
     const now = performance.now();
-    if (ui.running && !document.hidden) {
+    if (ui.running && !document.hidden && !$('howto').open) {
       ui.used += now - last;
       if (opts.seconds) ui.left -= now - last;
     }
@@ -445,6 +445,13 @@ $('mute').onclick = () => {
   F.unlockAudio();
   drawMute();
 };
+function watch() {
+  $('howto').showModal?.();
+  $('howto-video').play?.()?.catch?.(() => {});
+}
+$('watch').onclick = watch;
+$('watch-intro').onclick = watch;
+$('howto').onclose = () => $('howto-video').pause?.();
 function drawMute() {
   $('mute').textContent = F.isMuted() ? '🔇 音なし' : '🔊 音あり';
 }
