@@ -37,3 +37,12 @@ fieldset { display: grid; gap: 6px; border: 1px solid #ccc; border-radius: 8px; 
 table { border-collapse: collapse; font-size: .85rem; }
 th, td { border: 1px solid #bbb; padding: 2px 8px; text-align: center; }
 footer { font-size: .75rem; color: #555; border-top: 1px solid #ccc; margin-top: 16px; padding-top: 6px; }
+@media (max-width: 719px) {
+  #board button { aspect-ratio: 4 / 3; }
+  #board .mark { font-size: 1rem; }
+  #board .label { font-size: .75rem; }
+  #board .token { inset: 4% 12%; }
+  .legend { font-size: .75rem; margin: 4px 0; }
+  .topic { font-size: 1.5rem; }
+  #panel p { margin: 4px 0; }
+}

@@ -1,8 +1,9 @@
 // 画面。判定は game.js / rules.js、CPU は cpu.js。通信は同じ場所の辞書の読み込みだけ。
 import * as G from './game.js';
 import * as C from './cpu.js';
-import { BOARD, CARDS, DEFENSE, FINGERS, GROUPS, POINTS, groupOf, held, judgeWord, nextLetter, seion, toHiragana, winner } from './rules.js';
+import { BOARD, CARDS, DEFENSE, FINGERS, GROUPS, POINTS, groupOf, held, judgeWord, nextLetter, seion, toHiragana } from './rules.js';
 
+const { winner } = G;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const YOU = 0;
@@ -240,7 +241,6 @@ function renderPanel() {
   const recent = s.passed.slice(-3);
   const banned = `<p class="note">渡せない字（これで終わる言葉は不可）: ${recent.length ? recent.join('・') : 'なし'}　／「ん」は崩れ</p>`;
 
-  add(thisTurn(s.turn));
   if (s.phase === 'unwind') {
     const n = held(me);
     todo(n >= 4 ? '指が4本です。必ずほどいて点にします' : `指が${n}本あります。ほどきますか？`);
@@ -304,6 +304,8 @@ function renderPanel() {
     panel.append(button('伏せない', () => { G.passCard(s, null); proceed(); }, true));
     for (const c of new Set(me.hand)) panel.append(button(`「${CARDS[c]}」を伏せる${DEFENSE.includes(c) ? '（はったり）' : ''}`, () => { G.passCard(s, c); proceed(); }));
   }
+  // 出来事の一覧は、操作の下に置く（狭い画面で操作が隠れないように）
+  add(thisTurn(s.turn));
 }
 
 function render() {
