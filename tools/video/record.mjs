@@ -86,7 +86,7 @@ try {
   await sleep(500);
   await js(`document.fonts.load('700 21px Cap', 'あ字').then((f) => { if (!f.length) throw new Error('字幕のフォントを読めない'); })`);
   await until(`d?.getElementById('start') && !d.getElementById('start').disabled`);
-  await app(`localStorage.setItem('mute', '1')`);
+  await app(`localStorage.setItem('yubigarami-se', '0'); localStorage.setItem('yubigarami-bgm', '0')`);
 
   const frames = [];
   onFrame = ({ data, sessionId, metadata }) => {
@@ -116,7 +116,7 @@ try {
     await js(`document.getElementById('cap').textContent = ${JSON.stringify(text)}`);
     const fits = await js(`(() => { const c = document.getElementById('cap'); return c.scrollWidth <= c.clientWidth && c.scrollHeight <= c.clientHeight; })()`);
     assert.ok(fits, `字幕がはみ出す: ${text}`);
-    assert.ok(await app(`return d.querySelector('header').scrollWidth <= d.documentElement.clientWidth && d.getElementById('mute').getBoundingClientRect().right <= d.documentElement.clientWidth`), 'ヘッダーがはみ出す');
+    assert.ok(await app(`return d.querySelector('header').scrollWidth <= d.documentElement.clientWidth && d.getElementById('se-toggle').getBoundingClientRect().right <= d.documentElement.clientWidth`), 'ヘッダーがはみ出す');
     if (sels.length) await mark(...sels);
     else await unmark();
     await sleep(seconds * 820);

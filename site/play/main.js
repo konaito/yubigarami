@@ -2,6 +2,7 @@
 import * as G from './game.js';
 import * as C from './cpu.js';
 import * as F from './fx.js';
+import * as A from './sound.js';
 import { drawHands, resetHands } from './hands.js';
 import { seededRng } from './seed.js';
 import { BOARD, CARDS, DEFENSE, FINGERS, GROUPS, POINTS, groupOf, held, judgeWord, nextLetter, seion, toHiragana } from './rules.js';
@@ -55,11 +56,11 @@ function start() {
   opts = { seconds: Number($('opt-time').value), stumble: $('opt-stumble').checked };
   clearInterval(ui?.tick);
   if (seed !== null) rng = seededRng(Number(seed));
-  F.unlockAudio();
   F.clearFx();
   resetHands();
   s = G.createGame({ rng });
-  ui = { seen: 0, preview: null, busy: false, message: '', unknown: null, left: 0, running: false, tick: null, draft: '', approvals: 0, seconds: [], cpuReport: null };
+  ui = { seen: 0, preview: null, busy: false, message: '', unknown: null, left: 0, running: false, tick: null, draft: '', approvals: 0, seconds: [], cpuReport: null, announced: null, slam: null, typedAt: 0 };
+  A.bgm.start('battle');
   show('game');
   scrollTo(0, 0);
   proceed();
@@ -81,7 +82,9 @@ function cpuStep() {
   setTimeout(() => {
     const turn = s.turn;
     const mine = G.current(s) === CPU;
+    const empty = s.cell === null;
     act();
+    if (empty && s.cell !== null && s.turn === turn) slammed(G.current(s));
     ui.busy = false;
     if (mine && (s.turn !== turn || s.phase === 'over')) ui.cpuReport = turn;
     proceed();
@@ -103,6 +106,15 @@ function act() {
     if (word === null) G.collapse(s, 'time');
     else G.submitWord(s, word, isNoun);
   }
+}
+
+/** 指を盤に置いた。3本目からは苦しい音を重ねる */
+function slammed(player) {
+  ui.slam = s.cell;
+  A.play('slam');
+  const fingers = held(s.players[player]);
+  if (fingers >= 3) A.play('strain', { level: fingers });
+  F.strike('slam');
 }
 
 // ---- 時計 ----
@@ -129,6 +141,7 @@ function stopClock() {
   clearInterval(ui.tick);
   ui.running = false;
   $('timebar').hidden = true;
+  A.bgm.start('battle');
   ui.seconds.push(Math.round(ui.used / 1000));
 }
 function drawClock() {
@@ -137,9 +150,12 @@ function drawClock() {
   el.textContent = opts.seconds ? `残り ${Math.max(0, Math.ceil(ui.left / 1000))} 秒${ui.running ? '' : '（停止中）'}` : '時間は無制限';
   el.classList.toggle('low', !!opts.seconds && ui.left < 10000);
   const sec = Math.ceil(ui.left / 1000);
-  if (opts.seconds && ui.running && sec <= 5 && sec > 0 && ui.beeped !== sec) {
+  const counting = !!opts.seconds && ui.running && !document.hidden && !$('howto').open;
+  if (counting) A.bgm.start(sec <= 10 ? 'rush' : 'battle');
+  if (counting && sec <= 10 && sec > 0 && ui.beeped !== sec) {
     ui.beeped = sec;
-    F.sound('tick');
+    if (sec <= 5) A.play('rush', { sec });
+    else A.play('tick');
   }
   const bar = $('timebar');
   bar.hidden = !opts.seconds || !ui.running;
@@ -169,6 +185,7 @@ function submit(approved = false) {
     ui.unknown = r.code === 'unknown' ? r.word : null;
     ui.running = r.code !== 'unknown';
     ui.message = r.message;
+    A.play(r.code === 'unknown' ? 'word-ask' : 'word-ng');
     return render();
   }
   stopClock();
@@ -220,14 +237,16 @@ function renderBoard() {
     if (hint.includes(cell)) b.classList.add('open');
     else if ((yourPlace || peek) && owner < 0 && g === group) b.classList.add('far');
     if (ui.preview === cell) b.classList.add('preview');
+    if (ui.slam === cell) b.classList.add('slam');
     if (open.includes(cell)) b.onclick = () => {
       if (ui.preview !== cell) {
         ui.preview = cell;
+        A.play('select');
       } else {
         ui.draft = $('word')?.value ?? '';
         ui.preview = null;
         G.place(s, cell);
-        F.sound('place');
+        slammed(YOU);
       }
       render();
     };
@@ -235,12 +254,16 @@ function renderBoard() {
   }));
 }
 
-function button(label, onClick, primary = false) {
+/** sound は押した音。押した結果の音が別にあるボタンは null */
+function button(label, onClick, primary = false, sound = 'button') {
   const b = document.createElement('button');
   b.textContent = label;
   b.type = 'button';
   if (primary) b.className = 'primary';
-  b.onclick = onClick;
+  b.onclick = () => {
+    if (sound) A.play(sound);
+    onClick();
+  };
   return b;
 }
 
@@ -269,7 +292,7 @@ function renderPanel() {
   if (s.phase === 'designate') {
     todo('CPU の手番: あなたの「ゆび指定」です。CPU に使わせる指を選んでください');
     add(`<p>CPU のお題 <span class="topic">${esc(s.topic)}</span>。届くマスが少なくなる指が有利です。</p>`);
-    G.freeFingers(s.players[CPU]).forEach((f) => panel.append(button(FINGERS[f], () => { G.chooseFinger(s, f); proceed(); })));
+    G.freeFingers(s.players[CPU]).forEach((f) => panel.append(button(FINGERS[f], () => { G.chooseFinger(s, f); proceed(); }, false, null)));
     return;
   }
 
@@ -281,13 +304,13 @@ function renderPanel() {
     const n = held(me);
     todo(n >= 4 ? '指が4本です。必ずほどいて点にします' : `指が${n}本あります。ほどきますか？`);
     add(topic + `<p>ほどくと ${POINTS[n]}点。持ち続けて次に${n + 1}本目を置けば、ほどく点は ${POINTS[n + 1] ?? 9}点。${s.pending ? '<b>伏せ札があります（めくる前に決めます）。</b>' : ''}</p>`);
-    panel.append(button(`ほどく（+${POINTS[n]}点）`, () => { G.unwind(s, true); proceed(); }, true));
+    panel.append(button(`ほどく（+${POINTS[n]}点）`, () => { G.unwind(s, true); proceed(); }, true, null));
     if (n < 4) panel.append(button('持ち続ける', () => { G.unwind(s, false); proceed(); }));
   } else if (s.phase === 'chooseFinger') {
     steps(0);
     todo('サイコロは6。置く指を選んでください');
     add(topic);
-    G.freeFingers(me).forEach((f) => panel.append(button(FINGERS[f], () => { G.chooseFinger(s, f); proceed(); })));
+    G.freeFingers(me).forEach((f) => panel.append(button(FINGERS[f], () => { G.chooseFinger(s, f); proceed(); }, false, null)));
   } else if (s.phase === 'defense') {
     const can = G.reachableCells(s, null).length;
     steps(0);
@@ -296,13 +319,13 @@ function renderPanel() {
     if (!can) add('<p class="msg">この指はどのマスにも届きません。「どこでも」が無ければ崩れます。</p>');
     const go = (card) => () => {
       G.useDefense(s, card);
-      if (card) F.sound('card');
       if (!G.reachableCells(s).length) return report(() => G.collapse(s, 'reach'));
+      if (card) A.play('guard');
       startClock();
       render();
     };
-    panel.append(button(can ? '使わずに時計を返す' : '崩れる', go(null), true));
-    for (const c of DEFENSE) if (me.hand.includes(c)) panel.append(button(`「${CARDS[c]}」を使って時計を返す`, go(c)));
+    panel.append(button(can ? '使わずに時計を返す' : '崩れる', go(null), true, can ? 'button' : null));
+    for (const c of DEFENSE) if (me.hand.includes(c)) panel.append(button(`「${CARDS[c]}」を使って時計を返す`, go(c), false, null));
     add('<p class="note">押すと時計が動きます。次に、光るマスを押して、言葉を打ちます。</p>');
   } else if (s.phase === 'word') {
     const placed = s.cell !== null;
@@ -322,22 +345,29 @@ function renderPanel() {
       const next = /^[ぁ-ゖー]{2,}$/.test(w) ? nextLetter(w) : '';
       $('preview').textContent = !next ? '' : next === 'ん' ? '「ん」で終わっています。出すと崩れます' : `相手に渡る字: ${next}`;
     };
-    input.oninput = () => { ui.draft = input.value; preview(); };
+    // 変換中は鳴らさず、確定したときに1回鳴らす
+    const typed = () => {
+      if (performance.now() - ui.typedAt < 60) return;
+      ui.typedAt = performance.now();
+      A.play('type');
+    };
+    input.oninput = (e) => { ui.draft = input.value; preview(); if (!e?.isComposing) typed(); };
+    input.oncompositionend = typed;
     preview();
     // 変換を確定する Enter で送らない
     input.onkeydown = (e) => { if (e.key === 'Enter' && (e.isComposing || e.keyCode === 229)) e.preventDefault(); };
     form.onsubmit = (e) => {
       e.preventDefault();
-      if (s.cell === null) { ui.message = '先にマスを選んで指を置いてください。'; ui.draft = input.value; return render(); }
+      if (s.cell === null) { A.play('word-ng'); ui.message = '先にマスを選んで指を置いてください。'; ui.draft = input.value; return render(); }
       submit();
     };
     add(`<p class="msg">${esc(ui.message)}</p>`);
     if (ui.unknown) {
       add(`<p class="ask">「${esc(ui.unknown)}」は名詞で、ほかの人にも通じる言葉ですか？（時計は止まっています）</p>`);
-      const answers = [button('名詞なので認める', () => submit(true)), button('言い直す', () => { ui.unknown = null; ui.running = true; ui.message = ''; ui.draft = ''; render(); })];
+      const answers = [button('名詞なので認める', () => submit(true), false, null), button('言い直す', () => { ui.unknown = null; ui.running = true; ui.message = ''; ui.draft = ''; render(); })];
       for (const b of answers) b.className += ' ask';
       panel.append(...answers);
-    } else panel.append(button('あきらめる（崩れ）', () => { if (confirm('崩れにします。よいですか？')) failWord('time'); }));
+    } else panel.append(button('あきらめる（崩れ）', () => { if (confirm('崩れにします。よいですか？')) failWord('time'); }, false, null));
     if (placed) input.focus({ preventScroll: true });
     drawClock();
   } else if (s.phase === 'pass') {
@@ -346,7 +376,7 @@ function renderPanel() {
     todo('札を1枚伏せて渡しますか？（「伏せない」でも大丈夫）');
     add(`<p>「${esc(last.word)}」を言いました。CPU のお題は <span class="topic">${esc(s.topic)}</span></p><p class="note">攻め札は効きます。守り札は「はったり」です。CPU からは中身が見えません。</p>`);
     panel.append(button('伏せない', () => { G.passCard(s, null); proceed(); }, true));
-    for (const c of new Set(me.hand)) panel.append(button(`「${CARDS[c]}」を伏せる${DEFENSE.includes(c) ? '（はったり）' : ''}`, () => { G.passCard(s, c); proceed(); }));
+    for (const c of new Set(me.hand)) panel.append(button(`「${CARDS[c]}」を伏せる${DEFENSE.includes(c) ? '（はったり）' : ''}`, () => { G.passCard(s, c); proceed(); }, false, null));
   }
   // 出来事の一覧は、操作の下に置く（狭い画面で操作が隠れないように）
   add(thisTurn(s.turn));
@@ -369,6 +399,11 @@ function drawFingers() {
 }
 
 function render() {
+  A.hold('ask', !!ui.unknown && s.phase === 'word');
+  if (s.phase !== 'over' && ui.cpuReport === null && ui.announced !== s.turn) {
+    ui.announced = s.turn;
+    A.play(G.current(s) === YOU ? 'turn-you' : 'turn-cpu');
+  }
   const me = s.players[YOU];
   const events = s.log.slice(ui.seen);
   ui.seen = s.log.length;
@@ -376,6 +411,7 @@ function render() {
   $('status').innerHTML = `${plate(YOU, `${me.points}点`)}<div class="center"><span class="round"><b>${G.round(s)}</b>/${s.rounds}周</span><span class="letter g-${g}">${s.topic}</span><span class="what">${name(G.current(s))}の受けた字</span>${s.pending ? '<span class="trap">伏せ札あり</span>' : ''}</div>${plate(CPU, '点は秘密')}`;
   renderPanel();
   renderBoard();
+  ui.slam = null;
   fit();
   $('hand').innerHTML = `<h2>あなたの手札</h2>${me.hand.map((c) => `<span class="card ${DEFENSE.includes(c) ? 'def' : 'atk'}"><b>${CARDS[c]}</b>（${DEFENSE.includes(c) ? '守り' : '攻め'}）</span>`).join('') || 'なし'}`;
   $('log').innerHTML = s.log.map((e) => `<li>${esc(sentence(e))}</li>`).reverse().join('');
@@ -397,6 +433,8 @@ function fit() {
 
 // ---- 振り返り ----
 function finish() {
+  A.hold('ask', false);
+  A.bgm.stop();
   show('result');
   document.body?.classList.remove('kb');
   scrollTo(0, 0);
@@ -437,26 +475,48 @@ function finish() {
       copy.textContent = 'コピーできませんでした。画面を選んでコピーしてください';
     }
   });
-  $('result').querySelector('h2').after(button('もう一度遊ぶ', () => show('intro'), true), copy);
+  $('result').querySelector('h2').after(button('もう一度遊ぶ', () => { A.bgm.start('calm'); show('intro'); }, true), copy);
 }
 
-$('start').onclick = start;
-$('mute').onclick = () => {
-  F.setMuted(!F.isMuted());
-  F.unlockAudio();
-  drawMute();
+$('start').onclick = () => {
+  A.unlock();
+  A.play('button');
+  start();
 };
+// 音は最初の操作の後から。指では pointerup が、キーでは keydown が操作になる
+for (const type of ['pointerdown', 'pointerup', 'keydown', 'click']) addEventListener(type, () => A.unlock(), true);
+addEventListener('visibilitychange', () => A.hold('hidden', document.hidden));
+const TOGGLES = { bgm: 'BGM', se: '効果音' };
+function drawToggles() {
+  for (const [kind, label] of Object.entries(TOGGLES)) {
+    const b = $(`${kind}-toggle`);
+    const on = A.isEnabled(kind);
+    b.textContent = `${on ? (kind === 'bgm' ? '♪' : '🔊') : '🔇'}${label}`;
+    b.setAttribute('aria-pressed', String(on));
+    b.setAttribute('aria-label', `${label}: ${on ? 'あり' : 'なし'}`);
+  }
+}
+for (const kind of Object.keys(TOGGLES)) {
+  $(`${kind}-toggle`).onclick = () => {
+    A.setEnabled(kind, !A.isEnabled(kind));
+    A.unlock();
+    A.play('button');
+    drawToggles();
+  };
+}
 function watch() {
+  A.hold('video', true);
   $('howto').showModal?.();
   $('howto-video').play?.()?.catch?.(() => {});
 }
 $('watch').onclick = watch;
 $('watch-intro').onclick = watch;
-$('howto').onclose = () => $('howto-video').pause?.();
-function drawMute() {
-  $('mute').textContent = F.isMuted() ? '🔇 音なし' : '🔊 音あり';
-}
-drawMute();
+$('howto').onclose = () => {
+  $('howto-video').pause?.();
+  A.hold('video', false);
+};
+drawToggles();
+A.bgm.start('calm');
 globalThis.visualViewport?.addEventListener('resize', fit);
 globalThis.visualViewport?.addEventListener('scroll', fit);
 addEventListener('resize', drawFingers);

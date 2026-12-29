@@ -18,7 +18,8 @@ button.primary { background: linear-gradient(#ffe57a, #ffb21f); color: #2a1600; 
 button:disabled { opacity: .55; cursor: default; }
 .badge { word-break: keep-all; }
 #watch { margin-left: auto; }
-#watch, #mute { min-height: 36px; padding: 2px 10px; font-size: .8rem; white-space: nowrap; }
+#watch, #bgm-toggle, #se-toggle { min-height: 36px; padding: 2px 10px; font-size: .8rem; white-space: nowrap; }
+#bgm-toggle[aria-pressed="false"], #se-toggle[aria-pressed="false"] { opacity: .55; text-decoration: line-through; }
 .watch-intro { display: flex; gap: 12px; align-items: center; width: 100%; margin: 6px 0; padding: 4px 12px; text-align: left; font-weight: normal; font-size: .85rem; }
 .watch-intro img { flex: none; border-radius: 6px; }
 .watch-intro b { display: block; font-size: 1rem; }
@@ -93,8 +94,9 @@ details { margin-top: 14px; color: var(--sub); }
 .finger .shine { stroke: #fff; opacity: .4; }
 .finger .pad { fill: var(--c); stroke: #fff; stroke-width: 2.5; }
 .finger .nail { fill: #fff; opacity: .85; }
-.finger.fresh path { stroke-dasharray: 1; animation: reach .45s ease-out; }
-.finger.fresh .tip { animation: appear .45s ease-out; }
+.finger.fresh path { stroke-dasharray: 1; animation: reach .18s ease-in; }
+.finger.fresh .tip { animation: appear .18s ease-in; }
+#board button.slam { animation: slam-cell .5s .18s; }
 .strain-3 .finger { animation: tremble .2s infinite linear; }
 .strain-4 .finger { animation: tremble .12s infinite linear; }
 .strain-3 .finger .edge, .strain-4 .finger .edge { stroke: var(--danger); opacity: 1; }
@@ -132,8 +134,14 @@ footer { font-size: .72rem; color: var(--sub); border-top: 1px solid var(--line)
 .pop p { margin: 2px 0; }
 .pop .big { font-size: 2.4rem; color: var(--gold); display: block; }
 .die { font-size: 4.6rem; line-height: 1; display: inline-block; margin: 0 8px; animation: roll .5s ease-out; }
+.pop.hit { animation: appear .28s cubic-bezier(.2,2,.4,1), punch .3s var(--hit, 0s); }
+.flash { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 45%, #fff 0%, #ffd23f 25%, transparent 70%); animation: flash .4s var(--hit, 0s) ease-out; }
+.flash.l1 { --peak: .2; } .flash.l2 { --peak: .35; } .flash.l3 { --peak: .5; }
+.wave { position: absolute; left: 50%; top: 45%; width: 60px; height: 60px; margin: -30px; border: 6px solid var(--gold); border-radius: 50%; opacity: 0; animation: wave .5s var(--hit, 0s) ease-out; }
+.wave.l1 { --size: 4; } .wave.l2 { --size: 7; } .wave.l3 { --size: 11; }
 .glyph { font-size: 5rem; line-height: 1.15; color: var(--gold); text-shadow: 0 0 24px var(--c); }
-.from-you .glyph { animation: to-up 1.2s ease-in forwards; } .from-cpu .glyph { animation: to-down 1.2s ease-in forwards; }
+/* 字は .75 秒で相手に届く。音の throw の当たりと同じ */
+.from-you .glyph { animation: to-up .75s ease-in forwards; } .from-cpu .glyph { animation: to-down .75s ease-in forwards; }
 .collapse { --c: var(--danger); background: #3a0710f2; }
 .pop.collapse .big { font-size: 4rem; color: #fff; }
 .score .big { font-size: 3.6rem; }
@@ -146,8 +154,9 @@ footer { font-size: .72rem; color: var(--sub); border-top: 1px solid var(--line)
 .bluff .front { background: linear-gradient(160deg, #eee, #aaa); }
 .fly-card { animation: deal .7s ease-in-out; }
 .burst { position: absolute; left: 50%; top: 40%; }
-.bit { position: absolute; width: 11px; height: 16px; border-radius: 3px; background: hsl(var(--h) 95% 62%); animation: fly 1.2s ease-out forwards; }
-#table.shake { animation: shake .6s; }
+.bit { position: absolute; width: 11px; height: 16px; border-radius: 3px; opacity: 0; background: hsl(var(--h) 95% 62%); animation: fly 1.2s var(--hit, 0s) ease-out forwards; }
+#table.shake { animation: shake .3s var(--hit, 0s); }
+#table.shake.l3 { animation-duration: .6s; }
 
 @keyframes glow { from { box-shadow: 0 0 0 2px var(--gold), 0 0 6px var(--gold); } to { box-shadow: 0 0 0 4px var(--gold), 0 0 20px var(--gold); } }
 @keyframes blink { 50% { opacity: .35; } }
@@ -155,12 +164,16 @@ footer { font-size: .72rem; color: var(--sub); border-top: 1px solid var(--line)
 @keyframes reach { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes appear { from { opacity: 0; scale: .4; } }
 @keyframes roll { from { rotate: -540deg; scale: .3; } }
-@keyframes to-up { 55% { translate: 0 0; } to { translate: 0 -38vh; scale: .5; opacity: 0; } }
-@keyframes to-down { 55% { translate: 0 0; } to { translate: 0 38vh; scale: .5; opacity: 0; } }
+@keyframes to-up { 62% { translate: 0 0; scale: 1.25; } 99% { opacity: 1; } to { translate: 0 -38vh; scale: .6; opacity: 0; } }
+@keyframes to-down { 62% { translate: 0 0; scale: 1.25; } 99% { opacity: 1; } to { translate: 0 38vh; scale: .6; opacity: 0; } }
+@keyframes punch { 35% { scale: 1.14; } }
+@keyframes flash { 15% { opacity: var(--peak); } to { opacity: 0; } }
+@keyframes wave { from { opacity: .9; } to { opacity: 0; scale: var(--size); } }
+@keyframes slam-cell { 30% { scale: 1.25; box-shadow: 0 0 0 6px #fff, 0 0 34px 12px var(--gold); } }
 @keyframes flip-out { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
 @keyframes flip-in { from { transform: rotateY(-180deg); } to { transform: rotateY(0); } }
 @keyframes deal { from { translate: 0 30vh; rotate: -30deg; } }
-@keyframes fly { to { translate: var(--x) calc(var(--y) + 80px); rotate: 540deg; opacity: 0; } }
+@keyframes fly { from { opacity: 1; } to { translate: var(--x) calc(var(--y) + 80px); rotate: 540deg; opacity: 0; } }
 @keyframes shake { 15%, 55% { transform: translateX(-11px) rotate(-1.5deg); } 35%, 75% { transform: translateX(11px) rotate(1.5deg); } }
 
 /* スマホ */
@@ -181,7 +194,7 @@ footer { font-size: .72rem; color: var(--sub); border-top: 1px solid var(--line)
   header a { font-size: 0; } header a::before { content: "←"; font-size: 1.3rem; }
   header { gap: 5px; }
   h1 { white-space: nowrap; letter-spacing: 0; }
-  #watch, #mute { flex: none; min-height: 32px; margin: 0 0 4px; padding: 2px 7px; font-size: .72rem; }
+  #watch, #bgm-toggle, #se-toggle { flex: none; min-height: 32px; margin: 0 0 4px; padding: 2px 7px; font-size: .72rem; }
   #watch { margin-left: auto; }
   .plate { flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: center; column-gap: 6px; padding: 2px 6px; }
   .plate.cpu { justify-content: flex-end; }
