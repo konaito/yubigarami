@@ -39,4 +39,7 @@ footer { margin-top:3rem; padding-bottom:2rem; color:var(--sub); font-size:.85re
 .mark { width:1.2em; height:1.2em; vertical-align:-.2em; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 @media print { .board { box-shadow:none; } }
 
-.howto-video { display: block; width: min(100%, 320px, 39vh); height: auto; margin: 8px auto; border-radius: 12px; }
+.howto-video { display: block; width: 100%; max-width: 960px; height: auto; aspect-ratio: 16 / 9; margin: 8px auto; border-radius: 12px; }
+.video-tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 6px 0; }
+.video-tools button { font: inherit; font-size: .85rem; min-height: 40px; padding: 4px 12px; border: 2px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); cursor: pointer; }
+.video-note { font-size: .8rem; text-align: center; }
