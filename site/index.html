@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ゆびがらみ｜しりとりで指を追いつめる対戦ゲーム</title>
+<meta name="description" content="しりとりで相手の指を追いつめる、実物で遊ぶボードゲーム『ゆびがらみ』。試作中。紙に印刷して遊べます。">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top"><nav><a href="./">ゆびがらみ</a><a href="rules.html">ルール（全文）</a><a href="print.html">紙で作る</a><a href="play/">CPU と遊ぶ</a></nav></header>
+<main>
+<h1>ゆびがらみ</h1>
+<p class="lead">しりとりで相手の指を追いつめる、指からみ対戦ゲーム。</p>
+<p>2〜8人（2〜4組）／15〜30分（見積もり。未計測）／目安 小学校高学年から（未確認）</p>
+<p class="notice"><strong>試作中です。</strong>ゲームのバランスは未検証で、試遊もこれからです。ルールは変わることがあります（下書き 0.2）。</p>
+<div class="buttons">
+  <a class="button primary" href="play/">CPU と遊ぶ</a>
+  <a class="button" href="rules.html">ルール（全文）</a>
+  <a class="button" href="print.html">紙で作って遊ぶ</a>
+</div>
+
+<h2>どんなゲーム</h2>
+<ul>
+  <li>言葉を言うには、まず盤に指を置きます。置くマスは「受け取った文字」の組。<strong>置いた指は離せません。</strong></li>
+  <li>言葉の最後の文字が次の組に渡り、<strong>次の組の指が行く場所</strong>と<strong>言葉の頭</strong>の両方が決まります。</li>
+  <li>指が増えるほど点が大きくなりますが、苦しくなります。どこで「ほどく」かが勝負です。</li>
+</ul>
+
+<h2>遊び方</h2>
+<p>手番の組は、前の組から受け取った文字（お題）で始めます。最初の手番と、手番の組が崩れた次の手番は、始まり札を1枚めくってお題にします。どの組も、盤に手を出すのは片手1本だけです。</p>
+<ol>
+  <li><strong>ほどく？</strong> 指を2本以上置いていれば、全部離して点を取ってもよい。4本置いていれば必ずほどく。</li>
+  <li><strong>伏せ札をめくる。</strong> 攻め札ならこの手番に効く。守り札なら、はったり（何も起きない）。</li>
+  <li><strong>指を決める。</strong> サイコロで 1=親指、2=人差し指、3=中指、4=薬指、5=小指、6=好きな指。使用中なら、親→人→中→薬→小→親の順で次の空いている指。「ゆび指定」のときは渡した組が選ぶ。</li>
+  <li><strong>守り札</strong>を使うなら、1枚だけ表にして出す。</li>
+  <li><strong>置いて言う。</strong> 30秒のうちに、お題の組の空いたマスに指を置き、置いたまま、お題の文字で始まる言葉を言う。</li>
+  <li><strong>渡す。</strong> 言葉の最後の文字が次のお題。手札を1枚、伏せて渡してもよい。</li>
+  <li><strong>引く。</strong> 手札が4枚未満なら1枚引く。</li>
+</ol>
+
+<h3>点と崩れ</h3>
+<div class="table"><table>
+  <tr><th>ほどいたときの本数</th><td>1</td><td>2</td><td>3</td><td>4</td></tr>
+  <tr><th>点</th><td>0</td><td>2</td><td>5</td><td>9</td></tr>
+</table></div>
+<p>30秒で置いて言えない、指が離れた・ずれた、指が届かない、「ん」で終わる言葉を言った、体の反則をした。このどれかで<strong>崩れ</strong>です。指を全部離し（点なし）、崩れ駒を1つ受け取ります。自分の手番で崩れたら、お題を渡した組に、置いていた本数（置こうとした1本も数える）の点が入ります（最低2点、最高4点）。お題が始まり札のときは、誰にも点が入りません。</p>
+<p>全部の組が決まった周回数を終えたら、<strong>点がいちばん多い組の勝ち</strong>。同点なら崩れ駒が少ない組です。</p>
+<p>直近3回に渡された文字で終わる言葉は使えません。濁音や小さい字の扱い、使える言葉、体の反則は<a href="rules.html#s9">ルール全文の第9節</a>にあります。</p>
+
+<h2>盤と札</h2>
+<p>盤は 6×6 の36マス（1マス 4.5cm 角、27cm 角）。中央の4マスは<strong>空き地</strong>で、ふだんは指を置けません。残り32マスは8組×4マスです。</p>
+<div class="board" data-board="all"></div>
+<div class="table"><table>
+  <tr><th>組</th><th>印と色</th><th>含む文字</th></tr>
+  <tr><td>あ</td><td><span data-mark="あ"></span> 赤</td><td>あいうえお</td></tr>
+  <tr><td>か</td><td><span data-mark="か"></span> 橙</td><td>かきくけこ がぎぐげご</td></tr>
+  <tr><td>さ</td><td><span data-mark="さ"></span> 黄</td><td>さしすせそ ざじずぜぞ</td></tr>
+  <tr><td>た</td><td><span data-mark="た"></span> 緑</td><td>たちつてと だぢづでど</td></tr>
+  <tr><td>な</td><td><span data-mark="な"></span> 水色</td><td>なにぬねの</td></tr>
+  <tr><td>は</td><td><span data-mark="は"></span> 青</td><td>はひふへほ ばびぶべぼ ぱぴぷぺぽ</td></tr>
+  <tr><td>ま</td><td><span data-mark="ま"></span> 紫</td><td>まみむめも</td></tr>
+  <tr><td>ら</td><td><span data-mark="ら"></span> 茶</td><td>やゆよ らりるれろ わ</td></tr>
+</table></div>
+
+<h3>手札（32枚）</h3>
+<div class="table"><table>
+  <tr><th>札</th><th>種類</th><th>枚数</th><th>効き目</th></tr>
+  <tr><td>しばり</td><td>攻め（伏せて渡す）</td><td>8</td><td>次の言葉は4文字以上</td></tr>
+  <tr><td>ゆび指定</td><td>攻め（伏せて渡す）</td><td>8</td><td>次の指を、渡した組が選ぶ</td></tr>
+  <tr><td>なかま</td><td>守り（表で使う）</td><td>8</td><td>お題と同じ盤の組の、どの文字で始めてもよい</td></tr>
+  <tr><td>どこでも</td><td>守り（表で使う）</td><td>8</td><td>空いているマスならどこに置いてもよい（空き地も可）</td></tr>
+</table></div>
+<p>手札は人数にかかわらず<strong>組ごとに</strong>始め3枚、上限4枚。守り札も伏せて渡せます（はったり）。</p>
+
+<h2>人数ごとの違い</h2>
+<div class="table"><table>
+  <tr><th>人数</th><th>組</th><th>編成</th><th>周回数</th><th>手番の総数</th><th>手番の順</th></tr>
+  <tr><td>2</td><td>2</td><td>1+1</td><td>8</td><td>16</td><td>交互</td></tr>
+  <tr><td>3</td><td>3</td><td>1+1+1</td><td>9</td><td>27</td><td>周ごとに引き直す</td></tr>
+  <tr><td>4（個人）</td><td>4</td><td>1+1+1+1</td><td>8</td><td>32</td><td>周ごとに引き直す</td></tr>
+  <tr><td>4（チーム）</td><td>2</td><td>2+2</td><td>8</td><td>16</td><td>交互</td></tr>
+  <tr><td>5</td><td>3</td><td>2+2+1</td><td>9</td><td>27</td><td>周ごとに引き直す</td></tr>
+  <tr><td>6</td><td>3</td><td>2+2+2</td><td>9</td><td>27</td><td>周ごとに引き直す</td></tr>
+  <tr><td>7</td><td>4</td><td>2+2+2+1</td><td>8</td><td>32</td><td>周ごとに引き直す</td></tr>
+  <tr><td>8</td><td>4</td><td>2+2+2+2</td><td>8</td><td>32</td><td>周ごとに引き直す</td></tr>
+</table></div>
+<p>2人の組は「指役」と「言葉役」に分かれます。役を交代できるのは、組の指が盤に1本も無いときだけです。脱落はありません。</p>
+
+<h2>紙で作って遊ぶ</h2>
+<p><a href="print.html">印刷用のページ</a>に、盤（A3 1枚、または A4 4枚）と札があります。ほかに必要なのは、6面サイコロ1個、30秒を測るスマホ、紙と鉛筆です。手札はトランプでも代用できます。</p>
+
+<h2 id="safety">安全と、断れる仕組み</h2>
+<ul>
+  <li>だれでも、いつでも、理由を言わずに<strong>「ストップ」</strong>と言えます。全員その場で止まります。罰はありません。</li>
+  <li>この遊びは手がふれます。始める前に全員に確かめてください。手を洗い、爪が長い人は気をつけます。手袋や指サックも使えます。</li>
+  <li>手がふれたくない人、手が痛い人は、チーム戦の「言葉役」だけで参加できます。</li>
+  <li>痛い、しびれる、と感じたらすぐにストップ。</li>
+</ul>
+<p>止め方と戻し方は<a href="rules.html#s10">ルール全文の第10節</a>を、始める前に読み上げてください。</p>
+</main>
+<footer>試作中のゲームです。バランスは未検証です。</footer>
+<script src="assets/board.js"></script>
+</body>
+</html>
