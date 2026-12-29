@@ -1,6 +1,9 @@
 // 画面。判定は game.js / rules.js、CPU は cpu.js。通信は同じ場所の辞書の読み込みだけ。
 import * as G from './game.js';
 import * as C from './cpu.js';
+import * as F from './fx.js';
+import { drawHands, resetHands } from './hands.js';
+import { seededRng } from './seed.js';
 import { BOARD, CARDS, DEFENSE, FINGERS, GROUPS, POINTS, groupOf, held, judgeWord, nextLetter, seion, toHiragana } from './rules.js';
 
 const { winner } = G;
@@ -8,8 +11,20 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const YOU = 0;
 const CPU = 1;
-const rng = Math.random;
-const CPU_DELAY = 700;
+// ?seed=数 を付けると、同じ配り・出目の対局を作り直せる（録画と不具合の再現用。無ければ毎回違う）
+const seed = new URLSearchParams(globalThis.location?.search ?? '').get('seed');
+let rng = Math.random;
+const CPU_DELAY = 900; // 出目や字の受け渡しを目で追える間合い
+const EFFECTS = { shibari: 'しばり発動！ 4文字以上', yubi: 'ゆび指定発動！' };
+const fxText = {
+  who: (i) => (i === null ? '' : name(i)),
+  finger: (f) => FINGERS[f],
+  card: (c) => CARDS[c],
+  effect: (c) => EFFECTS[c],
+  isDefense: (c) => DEFENSE.includes(c),
+  reason: (r) => REASONS[r],
+  word: (e) => esc(e.word),
+};
 
 let dict, vocab, s, opts, ui;
 
@@ -39,6 +54,10 @@ const withKanji = (w) => (dict.kanji.get(w) ? `${w}（${dict.kanji.get(w)}）` :
 function start() {
   opts = { seconds: Number($('opt-time').value), stumble: $('opt-stumble').checked };
   clearInterval(ui?.tick);
+  if (seed !== null) rng = seededRng(Number(seed));
+  F.unlockAudio();
+  F.clearFx();
+  resetHands();
   s = G.createGame({ rng });
   ui = { seen: 0, preview: null, busy: false, message: '', unknown: null, left: 0, running: false, tick: null, draft: '', approvals: 0, seconds: [], cpuReport: null };
   show('game');
@@ -88,6 +107,8 @@ function act() {
 
 // ---- 時計 ----
 function startClock() {
+  F.clearFx(); // 時計が動く間は、盤に何も重ねない
+  ui.beeped = 0;
   ui.left = opts.seconds * 1000;
   ui.used = 0;
   ui.running = true;
@@ -107,6 +128,7 @@ function startClock() {
 function stopClock() {
   clearInterval(ui.tick);
   ui.running = false;
+  $('timebar').hidden = true;
   ui.seconds.push(Math.round(ui.used / 1000));
 }
 function drawClock() {
@@ -114,6 +136,15 @@ function drawClock() {
   if (!el) return;
   el.textContent = opts.seconds ? `残り ${Math.max(0, Math.ceil(ui.left / 1000))} 秒${ui.running ? '' : '（停止中）'}` : '時間は無制限';
   el.classList.toggle('low', !!opts.seconds && ui.left < 10000);
+  const sec = Math.ceil(ui.left / 1000);
+  if (opts.seconds && ui.running && sec <= 5 && sec > 0 && ui.beeped !== sec) {
+    ui.beeped = sec;
+    F.sound('tick');
+  }
+  const bar = $('timebar');
+  bar.hidden = !opts.seconds || !ui.running;
+  bar.style?.setProperty('--left', String(Math.max(0, ui.left / (opts.seconds * 1000 || 1))));
+  bar.classList.toggle('low', ui.left < 10000);
 }
 function failWord(reason) {
   stopClock();
@@ -179,10 +210,11 @@ function renderBoard() {
     const owner = s.players.findIndex((p) => p.fingers.includes(cell));
     const finger = owner < 0 ? null : s.players[owner].fingers.indexOf(cell);
     b.className = `g-${g ?? 'none'}`;
+    b.type = 'button';
     b.innerHTML = g ? `<span class="mark">${GROUPS[g].mark}</span><span class="label">${GROUPS[g].label}</span>` : '<span class="label">空き地</span>';
     b.setAttribute('aria-label', `${Math.floor(cell / 6) + 1}行${(cell % 6) + 1}列 ${g ? GROUPS[g].label : '空き地'}`);
     if (owner >= 0) {
-      b.innerHTML += `<span class="token ${owner === YOU ? 'you' : 'cpu'}">${owner === YOU ? 'あ' : 'C'}${FINGERS[finger][0]}</span>`;
+      b.className += ` held ${owner === YOU ? 'you' : 'cpu'}`;
       b.setAttribute('aria-label', `${b.getAttribute('aria-label')} ${name(owner)}の${FINGERS[finger]}`);
     }
     if (hint.includes(cell)) b.classList.add('open');
@@ -195,6 +227,7 @@ function renderBoard() {
         ui.draft = $('word')?.value ?? '';
         ui.preview = null;
         G.place(s, cell);
+        F.sound('place');
       }
       render();
     };
@@ -216,6 +249,8 @@ function renderPanel() {
   const me = s.players[YOU];
   const add = (html) => panel.insertAdjacentHTML('beforeend', html);
   const todo = (t) => add(`<p class="todo">${t}</p>`);
+  // 手番の中の、いまの段階
+  const steps = (now) => add(`<ol class="steps">${['指を決める', 'マスを押す', '言葉を言う', '札を渡す'].map((t, i) => `<li class="${i === now ? 'now' : i < now ? 'done' : ''}">${t}</li>`).join('')}</ol>`);
   panel.replaceChildren();
   const thisTurn = (turn) => `<ul class="note">${s.log.filter((e) => e.turn === turn && e.type !== 'over').map((e) => `<li>${esc(sentence(e))}</li>`).join('')}</ul>`;
 
@@ -248,12 +283,14 @@ function renderPanel() {
     panel.append(button(`ほどく（+${POINTS[n]}点）`, () => { G.unwind(s, true); proceed(); }, true));
     if (n < 4) panel.append(button('持ち続ける', () => { G.unwind(s, false); proceed(); }));
   } else if (s.phase === 'chooseFinger') {
+    steps(0);
     todo('サイコロは6。置く指を選んでください');
     add(topic);
     G.freeFingers(me).forEach((f) => panel.append(button(FINGERS[f], () => { G.chooseFinger(s, f); proceed(); })));
   } else if (s.phase === 'defense') {
     const can = G.reachableCells(s, null).length;
-    todo('守り札を使うか決めて、時計を返してください');
+    steps(0);
+    todo(can ? '準備ができたら「時計を返す」を押してください' : '守り札を使うか決めて、時計を返してください');
     add(topic + `<p>置く指は <b>${FINGERS[s.finger]}</b>。光っているマスに置けます。</p>` + banned);
     if (!can) add('<p class="msg">この指はどのマスにも届きません。「どこでも」が無ければ崩れます。</p>');
     const go = (card) => () => {
@@ -264,9 +301,10 @@ function renderPanel() {
     };
     panel.append(button(can ? '使わずに時計を返す' : '崩れる', go(null), true));
     for (const c of DEFENSE) if (me.hand.includes(c)) panel.append(button(`「${CARDS[c]}」を使って時計を返す`, go(c)));
-    add('<p class="note">時計を返すと、マスを選んで言葉を打ちます。</p>');
+    add('<p class="note">押すと時計が動きます。次に、光るマスを押して、言葉を打ちます。</p>');
   } else if (s.phase === 'word') {
     const placed = s.cell !== null;
+    steps(placed ? 2 : 1);
     todo(!placed ? `① 光るマスを選ぶ（${FINGERS[s.finger]}）${ui.preview !== null ? ' → 同じマスをもう一度押すと決定' : ''}` : `② 「${s.topic}」で始まる名詞を打つ`);
     add(topic + `<p id="clock" class="timer"></p>` + banned);
     if (s.defense === 'nakama') add(`<p class="note">なかま: 「${[...GROUPS[groupOf(s.topic)].chars].join('')}」のどれで始めてもよい</p>`);
@@ -299,7 +337,8 @@ function renderPanel() {
     drawClock();
   } else if (s.phase === 'pass') {
     const last = s.words.at(-1);
-    todo('札を1枚伏せて渡しますか？');
+    steps(3);
+    todo('札を1枚伏せて渡しますか？（「伏せない」でも大丈夫）');
     add(`<p>「${esc(last.word)}」を言いました。CPU のお題は <span class="topic">${esc(s.topic)}</span></p><p class="note">攻め札は効きます。守り札は「はったり」です。CPU からは中身が見えません。</p>`);
     panel.append(button('伏せない', () => { G.passCard(s, null); proceed(); }, true));
     for (const c of new Set(me.hand)) panel.append(button(`「${CARDS[c]}」を伏せる${DEFENSE.includes(c) ? '（はったり）' : ''}`, () => { G.passCard(s, c); proceed(); }));
@@ -308,20 +347,55 @@ function renderPanel() {
   add(thisTurn(s.turn));
 }
 
+/** どちらの組かの札。指の本数は丸の数、手番の側は光る */
+function plate(i, points) {
+  const p = s.players[i];
+  const n = held(p);
+  const turn = s.phase !== 'over' && G.current(s) === i;
+  const pips = [0, 1, 2, 3, 4].map((k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('');
+  const strain = ['ゆったり', 'よゆう', 'きつい', '苦しい！', '限界！'][n] ?? '限界！';
+  return `<div class="plate ${i === YOU ? 'you' : 'cpu'} strain-${n}${turn ? ' turn' : ''}"><b>${name(i)}${turn ? 'の番' : ''}</b><span class="pts">${points}</span><span class="pips">${pips}</span><span class="sub">指${n}本 ${strain}・崩れ${p.collapses}${i === CPU ? `・札${p.hand.length}` : ''}</span></div>`;
+}
+
+function drawFingers() {
+  if (!s || $('game').hidden) return;
+  const choosing = s.finger !== null && s.cell === null && ['defense', 'word'].includes(s.phase);
+  drawHands($('hands'), $('board'), s.players, choosing ? { player: G.current(s), finger: s.finger } : null);
+}
+
 function render() {
-  const [me, cpu] = s.players;
-  $('status').innerHTML = `<span><b>${G.round(s)}</b>/${s.rounds}周</span><span>あなた: ${me.points}点・指${held(me)}本・崩れ${me.collapses}</span><span>CPU: 点は秘密・指${held(cpu)}本・崩れ${cpu.collapses}・手札${cpu.hand.length}枚</span>${s.pending ? '<span><b>伏せ札あり</b></span>' : ''}`;
+  const me = s.players[YOU];
+  const events = s.log.slice(ui.seen);
+  ui.seen = s.log.length;
+  const g = groupOf(s.topic);
+  $('status').innerHTML = `${plate(YOU, `${me.points}点`)}<div class="center"><span class="round"><b>${G.round(s)}</b>/${s.rounds}周</span><span class="letter g-${g}">${s.topic}</span><span class="what">${name(G.current(s))}の受けた字</span>${s.pending ? '<span class="trap">伏せ札あり</span>' : ''}</div>${plate(CPU, '点は秘密')}`;
   renderPanel();
   renderBoard();
-  $('hand').innerHTML = `<h2>あなたの手札</h2>${me.hand.map((c) => `<span class="card">${CARDS[c]}（${DEFENSE.includes(c) ? '守り' : '攻め'}）</span>`).join('') || 'なし'}`;
+  fit();
+  $('hand').innerHTML = `<h2>あなたの手札</h2>${me.hand.map((c) => `<span class="card ${DEFENSE.includes(c) ? 'def' : 'atk'}"><b>${CARDS[c]}</b>（${DEFENSE.includes(c) ? '守り' : '攻め'}）</span>`).join('') || 'なし'}`;
   $('log').innerHTML = s.log.map((e) => `<li>${esc(sentence(e))}</li>`).reverse().join('');
+  F.playEvents(events, fxText);
+}
+
+// ---- 画面の大きさ。文字のキーボードが出たら、お題と入力と盤を、見える高さに収める ----
+function fit() {
+  const vv = globalThis.visualViewport;
+  if (vv && document.body?.style) {
+    document.body.style.setProperty('--vvh', `${vv.height}px`);
+    document.body.style.setProperty('--vvt', `${vv.offsetTop}px`);
+    const typing = document.activeElement?.id === 'word' && vv.height < 600 && vv.width < 720;
+    document.body.classList.toggle('kb', typing);
+  }
+  drawFingers();
 }
 
 // ---- 振り返り ----
 function finish() {
   show('result');
+  document.body?.classList.remove('kb');
   scrollTo(0, 0);
   const w = winner(s);
+  F.fanfare(w === null ? null : w === YOU);
   const logs = (type, i) => s.log.filter((e) => e.type === type && e.player === i);
   const rows = [0, 1].map((i) => {
     const collapses = logs('collapse', i);
@@ -341,9 +415,9 @@ function finish() {
   const avg = ui.seconds.length ? Math.round(ui.seconds.reduce((a, b) => a + b, 0) / ui.seconds.length) : 0;
   const points = s.history.map((h, i) => `<tr><td>${i + 1}</td><td>${name(s.order[i])}</td><td>${h[0]}</td><td>${h[1]}</td></tr>`).join('');
   $('result').innerHTML = `
-    <h2>${w === null ? '引き分け' : w === YOU ? 'あなたの勝ち' : 'CPU の勝ち'}（${s.players[0].points} 対 ${s.players[1].points}）</h2>
+    <h2 class="verdict ${w === null ? 'draw' : w === YOU ? 'won' : 'lost'}">${w === null ? '引き分け' : w === YOU ? 'あなたの勝ち' : 'CPU の勝ち'}<span>（${s.players[0].points} 対 ${s.players[1].points}）</span></h2>
     <h2>試遊の振り返り</h2>
-    <table><tr><th></th><th>あなた</th><th>CPU</th></tr>${Object.keys(rows[0]).map((k) => `<tr><th>${k}</th><td>${esc(rows[0][k])}</td><td>${esc(rows[1][k])}</td></tr>`).join('')}</table>
+    <div class="scroll"><table><tr><th></th><th>あなた</th><th>CPU</th></tr>${Object.keys(rows[0]).map((k) => `<tr><th>${k}</th><td>${esc(rows[0][k])}</td><td>${esc(rows[1][k])}</td></tr>`).join('')}</table></div>
     <p>あなたが言葉に使った時間: 平均 ${avg}秒（制限 ${opts.seconds || '無'}${opts.seconds ? '秒' : ''}）／自分で認めた言葉: ${ui.approvals}回</p>
     <h2>点の動き</h2>
     <table><tr><th>手番</th><th>した側</th><th>あなた</th><th>CPU</th></tr>${points}</table>
@@ -361,5 +435,19 @@ function finish() {
 }
 
 $('start').onclick = start;
+$('mute').onclick = () => {
+  F.setMuted(!F.isMuted());
+  F.unlockAudio();
+  drawMute();
+};
+function drawMute() {
+  $('mute').textContent = F.isMuted() ? '🔇 音なし' : '🔊 音あり';
+}
+drawMute();
+globalThis.visualViewport?.addEventListener('resize', fit);
+globalThis.visualViewport?.addEventListener('scroll', fit);
+addEventListener('resize', drawFingers);
+addEventListener('focusin', fit);
+addEventListener('focusout', () => setTimeout(fit, 100));
 addEventListener('beforeunload', (e) => { if (s && s.phase !== 'over') e.preventDefault(); });
 load();

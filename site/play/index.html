@@ -2,7 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="theme-color" content="#140f2e">
 <title>ゆびがらみ — CPU と遊ぶ（試作中）</title>
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:,">
@@ -12,17 +13,19 @@
   <a href="../">← 紹介ページ</a>
   <h1>ゆびがらみ</h1>
   <span class="badge">試作中・バランス未検証</span>
+  <button type="button" id="mute">🔊 音あり</button>
 </header>
 
 <main id="intro">
-  <p>しりとりで相手の指を追いつめるゲームです。CPU と1対1で8周（あなた8手番、CPU 8手番）遊びます。</p>
-  <ol>
-    <li>受け取った字の<b>組のマス</b>に指を置き、その字で始まる名詞を言います。置いた指は残ります。</li>
-    <li>言葉の最後の字が、相手の<b>次の指の行き先と言葉の頭</b>になります。</li>
-    <li>指を2本以上ためてから「ほどく」と点（2本=2、3本=5、4本=9）。4本で必ずほどきます。</li>
-    <li>時間切れ、指が届かない、「ん」で終わると「崩れ」。指を失い、字を渡した側に点が入ります。</li>
+  <p class="catch">しりとりで、相手の指を<em>からませろ</em>。</p>
+  <p class="sub">CPU と1対1の8周（あなた8手番、CPU 8手番）。</p>
+  <ol class="howto">
+    <li><span class="ico">👇</span><b>受けた字のマスに指</b>字の組のマスを押して指を置き、その字で始まる名詞を打つ。指は残る。</li>
+    <li><span class="ico">✉️</span><b>最後の字が相手へ</b>相手の次の指の行き先と、言葉の頭になる。</li>
+    <li><span class="ico">✨</span><b>ためて、ほどいて点</b>2本=2点、3本=5点、4本=9点（4本は必ずほどく）。</li>
+    <li><span class="ico">💥</span><b>言えないと崩れ</b>時間切れ、指が届かない、「ん」。指を失い、字を渡した側に点。</li>
   </ol>
-  <p>いま何をすればよいかは、遊ぶ画面の上に出ます。くわしくは下の「決まりと、実物との違い」へ。</p>
+  <p class="sub">いま何をすればよいかは、遊ぶ画面の上に出ます。くわしくは下の「決まりと、実物との違い」へ。</p>
 
   <fieldset>
     <label>1手番の時間
@@ -46,7 +49,7 @@
       <li>指サイコロ、札、点は画面が扱います。指が置けるのは自分の手番だけです。</li>
       <li>言葉は打ち込みます。時間は30秒ではなく、はじめは60秒です。辞書に無い名詞かを確かめる間は、時計が止まります。</li>
       <li>守り札を選ぶボタンが、時計を返すボタンを兼ねます（実物は、守り札を出してから砂時計を返す）。</li>
-      <li>画面が隠れている間（別の画面や窓を見ている間）は、時計が止まります（実物の砂時計は進みます）。</li>
+      <li>このページが隠れている間（別のタブに切り替えた、ブラウザを最小化した、画面を消したなど）は、時計が止まります。別の窓を横に並べて見ているだけでは止まりません（実物の砂時計は進みます）。</li>
       <li>多数決の代わりに、辞書に無い言葉は<b>あなたが自分で「認める」</b>を選べます。CPU はよく使う名詞だけを言います。</li>
       <li>マスは一度目に押すと下見、同じマスをもう一度押すと決定です（実物はふれたら決定）。</li>
       <li>画面の先手決めのサイコロや CPU の手番は自動で進みます。</li>
@@ -77,10 +80,14 @@
 
 <main id="game" hidden>
   <div id="status"></div>
+  <div id="timebar" hidden><i></i></div>
   <div class="layout">
-    <div>
-      <div id="board"></div>
-      <p class="legend">指の札: <span class="token you">あ</span>=あなた <span class="token cpu">C</span>=CPU ／ 光るマス=いま置ける ／ ×=指が届かない</p>
+    <div class="tablecol">
+      <div id="table">
+        <div id="board"></div>
+        <svg id="hands" aria-hidden="true" focusable="false"></svg>
+      </div>
+      <p class="legend"><span class="key you">下の手＝あなた</span><span class="key cpu">上の手＝CPU</span> 光るマス＝いま置ける／×＝指が届かない</p>
     </div>
     <div>
       <section id="panel" aria-live="polite"></section>
