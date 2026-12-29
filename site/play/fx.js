@@ -71,9 +71,18 @@ function show(cls, html, ms, snd) {
   queue = queue.then(() => new Promise((done) => {
     if (mine !== generation) return done();
     const n = node(`pop ${cls}`, html, stage());
+    place(n);
     if (snd) sound(snd);
     setTimeout(() => { n.remove(); done(); }, ms);
   }));
+}
+/** 盤の上に出す。操作の欄（お題、時計、ボタン）を隠さないように */
+function place(n) {
+  const r = document.getElementById('table')?.getBoundingClientRect?.();
+  if (!r?.width) return;
+  const half = n.offsetHeight / 2;
+  n.style.left = `${r.left + r.width / 2}px`;
+  n.style.top = `${Math.max(half, Math.min(innerHeight - half, r.top + r.height / 2))}px`;
 }
 /** 残っている見せ物を捨てる（新しいゲーム、自分の入力の番） */
 export function clearFx() {
