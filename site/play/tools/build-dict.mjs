@@ -1,6 +1,6 @@
 // JMdict（jmdict-simplified の JSON）から、かな書きの名詞の一覧を作る。
 // 使い方: node site/play/tools/build-dict.mjs <jmdict-eng-X.json>
-// 出力は JMdict の派生物なので CC BY-SA 4.0（site/play/data/LICENSE.md）。
+// 出力は JMdict の派生物なので CC BY-SA 4.0（site/play/data/LICENSE.txt）。
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const src = JSON.parse(readFileSync(process.argv[2], 'utf8'));

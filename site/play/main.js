@@ -50,8 +50,8 @@ function start() {
 function proceed() {
   ui.preview = null;
   ui.message = '';
-  if (s.phase === 'over' && !ui.cpuReport) return finish();
-  if (s.phase !== 'over' && !ui.cpuReport && G.actor(s) === CPU) return cpuStep();
+  if (s.phase === 'over' && ui.cpuReport === null) return finish();
+  if (s.phase !== 'over' && ui.cpuReport === null && G.actor(s) === CPU) return cpuStep();
   render();
 }
 
@@ -168,10 +168,10 @@ function sentence(e) {
 const REASONS = { time: '言葉が間に合わない', reach: '指が届かない', n: '「ん」で終わった' };
 
 function renderBoard() {
-  const yourPlace = !ui.busy && !ui.cpuReport && s.phase === 'word' && G.current(s) === YOU && s.cell === null;
+  const yourPlace = !ui.busy && ui.cpuReport === null && s.phase === 'word' && G.current(s) === YOU && s.cell === null;
   const open = yourPlace ? G.reachableCells(s) : [];
   // 守り札を選ぶ段階でも、どこに置けるかは見える
-  const peek = !ui.cpuReport && s.phase === 'defense' && G.current(s) === YOU;
+  const peek = ui.cpuReport === null && s.phase === 'defense' && G.current(s) === YOU;
   const hint = peek ? G.reachableCells(s, null) : open;
   const group = groupOf(s.topic);
   $('board').replaceChildren(...BOARD.map((g, cell) => {
