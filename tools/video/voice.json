@@ -1,0 +1,13 @@
+{
+  "voice": "metan",
+  "speed": 1.0,
+  "pitch": 0.0,
+  "intonation": 1.15,
+  "target_lufs": -16.0,
+  "max_true_peak": -1.5,
+  "voices": {
+    "himari": { "vvm": "1.vvm", "style_id": 14, "credit": "VOICEVOX:冥鳴ひまり" },
+    "metan": { "vvm": "0.vvm", "style_id": 2, "credit": "VOICEVOX:四国めたん" },
+    "tsumugi": { "vvm": "0.vvm", "style_id": 8, "credit": "VOICEVOX:春日部つむぎ" }
+  }
+}

@@ -22,8 +22,8 @@
   <p class="catch">しりとりで、相手の指を<em>からませろ</em>。</p>
   <p class="sub">CPU と1対1の8周（あなた8手番、CPU 8手番）。</p>
   <button type="button" id="watch-intro" class="watch-intro">
-    <img src="../assets/howto-poster.jpg" width="24" height="52" alt="">
-    <span><b>▶ 動画でルールを見る</b>約2分・字幕つき。見ずに遊んでもよい</span>
+    <img src="../assets/howto-wide.jpg" width="96" height="54" alt="">
+    <span><b>▶ 動画でルールを見る</b>約4分・右に説明、声つき。見ずに遊んでもよい</span>
   </button>
   <ol class="howto">
     <li><span class="ico">👇</span><b>受けた字のマスに指</b>字の組のマスを押して指を置き、その字で始まる名詞を打つ。指は残る。</li>
@@ -109,9 +109,27 @@
 
 <dialog id="howto" aria-label="遊び方の動画">
   <form method="dialog"><button class="primary">閉じて戻る</button></form>
-  <video id="howto-video" controls playsinline preload="none" width="720" height="1560" poster="../assets/howto-poster.jpg">
-    <source src="../assets/howto.mp4" type="video/mp4">
+  <div class="video-box">
+  <video id="howto-video" controls playsinline preload="none" width="1280" height="720" poster="../assets/howto-wide.jpg">
+    <source src="../assets/howto-wide.mp4" type="video/mp4">
   </video>
+  <div class="video-tools">
+  <button type="button" data-full>⛶ 全画面で見る</button>
+  <!-- chapters -->
+  <button type="button" data-seek="0">0:00 はじめに</button>
+  <button type="button" data-seek="13">0:13 基本の1手番</button>
+  <button type="button" data-seek="46">0:46 ゆび指定</button>
+  <button type="button" data-seek="66">1:06 なかま</button>
+  <button type="button" data-seek="183">3:03 どこでも</button>
+  <button type="button" data-seek="226">3:46 相手の崩れ</button>
+  <button type="button" data-seek="237">3:57 4本ほどき</button>
+  <button type="button" data-seek="249">4:09 しばり</button>
+  <button type="button" data-seek="268">4:28 4本ほどき</button>
+  <button type="button" data-seek="298">4:58 まとめ</button>
+  <!-- /chapters -->
+  </div>
+  <p class="video-note">縦持ちの画面では字が小さくなります。全画面にするか、端末を横向きにしてください。<br>ナレーション VOICEVOX:四国めたん</p>
+  </div>
   <p class="note">見ている間、対戦の時計は止まります。</p>
 </dialog>
 
@@ -122,5 +140,6 @@
   記録はこの端末の中だけで扱い、外に送りません。
 </footer>
 <script type="module" src="main.js"></script>
+<script type="module" src="../assets/video.js"></script>
 </body>
 </html>

@@ -23,9 +23,12 @@ button:disabled { opacity: .55; cursor: default; }
 .watch-intro { display: flex; gap: 12px; align-items: center; width: 100%; margin: 6px 0; padding: 4px 12px; text-align: left; font-weight: normal; font-size: .85rem; }
 .watch-intro img { flex: none; border-radius: 6px; }
 .watch-intro b { display: block; font-size: 1rem; }
-#howto { padding: 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); text-align: center; max-width: 96vw; max-height: 96dvh; }
+#howto { width: min(96vw, 1100px); box-sizing: border-box; padding: 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); text-align: center; max-width: 96vw; max-height: 96dvh; }
 #howto::backdrop { background: #000c; }
-#howto video { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(96dvh - 130px); margin: 6px auto; aspect-ratio: 720 / 1560; }
+#howto video { display: block; width: 100%; height: auto; max-height: calc(96dvh - 130px); margin: 6px auto; aspect-ratio: 16 / 9; }
+.video-tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.video-tools button { font-size: .8rem; margin: 0; padding: 4px 10px; min-height: 40px; }
+.video-note { font-size: .78rem; margin: 6px 0; }
 fieldset { display: grid; gap: 8px; border: 2px solid var(--line); border-radius: 12px; margin: 10px 0; }
 select { background: #0f0b24; border: 1px solid var(--line); border-radius: 8px; padding: 6px; max-width: 100%; }
 details { margin-top: 14px; color: var(--sub); }

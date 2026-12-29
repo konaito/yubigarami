@@ -22,10 +22,28 @@
 </div>
 
 <h2>動画で見る遊び方</h2>
-<p>CPU との実際の対局で、手番の流れと点の取り方を説明します。音はありません。字幕つきです。</p>
-<video class="howto-video" controls playsinline preload="none" width="720" height="1560" poster="assets/howto-poster.jpg">
-  <source src="assets/howto.mp4" type="video/mp4">
+<p>CPU との実際の対局で、手番の流れと点の取り方を説明します。左が遊ぶ画面、右が説明です。効果音と、女性の声のナレーションが入っています。音を消しても右の説明で追えます。</p>
+<div class="video-box">
+<video class="howto-video" controls playsinline preload="none" width="1280" height="720" poster="assets/howto-wide.jpg">
+  <source src="assets/howto-wide.mp4" type="video/mp4">
 </video>
+  <div class="video-tools">
+  <button type="button" data-full>⛶ 全画面で見る</button>
+  <!-- chapters -->
+  <button type="button" data-seek="0">0:00 はじめに</button>
+  <button type="button" data-seek="13">0:13 基本の1手番</button>
+  <button type="button" data-seek="46">0:46 ゆび指定</button>
+  <button type="button" data-seek="66">1:06 なかま</button>
+  <button type="button" data-seek="183">3:03 どこでも</button>
+  <button type="button" data-seek="226">3:46 相手の崩れ</button>
+  <button type="button" data-seek="237">3:57 4本ほどき</button>
+  <button type="button" data-seek="249">4:09 しばり</button>
+  <button type="button" data-seek="268">4:28 4本ほどき</button>
+  <button type="button" data-seek="298">4:58 まとめ</button>
+  <!-- /chapters -->
+  </div>
+  <p class="video-note">縦持ちの画面では字が小さくなります。全画面にするか、端末を横向きにしてください。<br>ナレーション VOICEVOX:四国めたん</p>
+  </div>
 
 <h2>どんなゲーム</h2>
 <ul>
@@ -108,5 +126,6 @@
 </main>
 <footer>試作中のゲームです。バランスは未検証です。</footer>
 <script src="assets/board.js"></script>
+<script type="module" src="assets/video.js"></script>
 </body>
 </html>
