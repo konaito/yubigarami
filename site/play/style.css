@@ -29,6 +29,10 @@ button:disabled { opacity: .55; cursor: default; }
 .video-tools { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .video-tools button { font-size: .8rem; margin: 0; padding: 4px 10px; min-height: 40px; }
 .video-note { font-size: .78rem; margin: 6px 0; }
+@media (max-height: 560px) {
+  #howto form button { margin: 0; padding: 2px 14px; min-height: 36px; }
+  #howto video { max-height: calc(96dvh - 66px); }
+}
 fieldset { display: grid; gap: 8px; border: 2px solid var(--line); border-radius: 12px; margin: 10px 0; }
 select { background: #0f0b24; border: 1px solid var(--line); border-radius: 8px; padding: 6px; max-width: 100%; }
 details { margin-top: 14px; color: var(--sub); }
