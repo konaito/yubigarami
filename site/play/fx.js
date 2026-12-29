@@ -129,7 +129,7 @@ export function playEvents(events, text) {
         show(`card-pop ${side}`, `<div class="face front">${text.card(e.card)}</div><p>${who}の守り札</p>`, 800, 'card');
         break;
       case 'word':
-        show(`letter from-${side}`, `<p>${who}「${text.word(e)}」</p><div class="glyph">${e.next}</div><p>${e.player === 0 ? 'CPU' : 'あなた'}に渡った！</p>`, 1200, 'word');
+        show(`relay from-${side}`, `<p>${who}「${text.word(e)}」</p><div class="glyph">${e.next}</div><p>${e.player === 0 ? 'CPU' : 'あなた'}に渡った！</p>`, 1200, 'word');
         break;
       case 'unwind':
         if (e.points) {

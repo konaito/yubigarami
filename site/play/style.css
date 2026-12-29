@@ -2,7 +2,7 @@
 :root { --bg:#140f2e; --panel:#221a48; --line:#4a3d86; --ink:#f6f2ff; --sub:#bdb3e3; --gold:#ffd23f; --you:#19e6d0; --cpu:#ff4f9a; --danger:#ff5a4a; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--bg); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--bg); overflow-x: clip; }
 body { margin: 0 auto; max-width: 960px; padding: 8px; min-height: 100vh; overflow-x: hidden; font-family: system-ui, "Hiragino Sans", sans-serif; color: var(--ink); line-height: 1.55;
   background: radial-gradient(ellipse at 50% -10%, #3b2a86 0%, transparent 60%), repeating-linear-gradient(115deg, transparent 0 46px, #ffffff06 46px 92px), var(--bg); }
 a { color: var(--gold); }
@@ -80,8 +80,8 @@ details { margin-top: 14px; color: var(--sub); }
 .hand .stub-name, .hand .tip-name { text-anchor: middle; font-weight: 900; fill: #10102a; }
 .hand .stub-name { font-size: 11px; }
 .finger path { fill: none; stroke-linecap: round; }
-.finger .edge { stroke: #0b0820; opacity: .75; }
-.finger .skin { stroke: var(--c); opacity: .78; }
+.finger .edge { stroke: #0b0820; opacity: .5; }
+.finger .skin { stroke: var(--c); opacity: .62; }
 .finger .shine { stroke: #fff; opacity: .4; }
 .finger .pad { fill: var(--c); stroke: #fff; stroke-width: 2.5; }
 .finger .nail { fill: #fff; opacity: .85; }
@@ -157,7 +157,37 @@ footer { font-size: .72rem; color: var(--sub); border-top: 1px solid var(--line)
 
 /* スマホ */
 @media (max-width: 719px) {
-  #table { padding: 30px 0; max-width: min(100%, 420px); }
+  #table { padding: 26px 0; max-width: min(100%, 370px); width: 100%; }
+  h1 { font-size: 1.2rem; }
+  .badge { font-size: .62rem; }
+  .plate .pts { font-size: 1.05rem; }
+  /* 操作は盤の上に置く。下だと、ボタンが画面の外に出る */
+  .layout { display: flex; flex-direction: column; gap: 4px; }
+  .layout > div:last-child { display: contents; }
+  #panel { order: -1; display: flex; flex-direction: column; }
+  #panel > button { order: 1; margin: 3px 0; }
+  #panel > .note { order: 2; }
+  #panel > ul { order: 3; max-height: 4.6em; overflow: auto; margin: 2px 0; font-size: .8rem; flex: none; }
+  .timer { font-size: 1.2rem; }
+  header { gap: 8px; flex-wrap: nowrap; }
+  header a { font-size: 0; } header a::before { content: "←"; font-size: 1.3rem; }
+  h1 { white-space: nowrap; }
+  #mute { min-height: 32px; white-space: nowrap; margin-top: 0; margin-bottom: 4px; }
+  .plate { flex-direction: row; flex-wrap: wrap; align-items: baseline; align-content: center; column-gap: 6px; padding: 2px 6px; }
+  .plate.cpu { justify-content: flex-end; }
+  .plate .pips { align-self: center; }
+  .letter { font-size: 1.6rem; }
+  #panel { padding: 4px 8px; position: relative; }
+  #panel:has(.timer) > p:not(.todo):not(.timer):not(.msg):not(.banned):not(.note), #panel:has(.timer) > ul, #panel:has(.timer) .steps { display: none; }
+  #panel:has(.timer) .todo { padding-right: 6.5em; font-size: .95rem; }
+  #panel .timer { position: absolute; top: 4px; right: 8px; margin: 0; }
+  #panel form.waiting { display: none; }
+  #panel form p { margin: 0; }
+  #panel .msg:empty { display: none; }
+  #panel .note { font-size: .74rem; margin: 2px 0; }
+  .steps { margin-bottom: 2px; }
+  #panel .todo { margin: 2px 0; }
+  #panel button { min-height: 42px; }
   .topic { font-size: 1.6rem; }
   .letter { font-size: 1.9rem; }
   #panel p { margin: 4px 0; }
@@ -165,17 +195,18 @@ footer { font-size: .72rem; color: var(--sub); border-top: 1px solid var(--line)
 
 /* 文字のキーボードが出ている間: 見えている高さに、お題・入力・盤を収める */
 body.kb { overflow: hidden; }
-body.kb > header, body.kb > footer, body.kb #hand, body.kb #hand ~ section, body.kb .legend, body.kb .steps, body.kb .note, body.kb #panel > p:not(.timer):not(.msg):not(#preview), body.kb #panel ul { display: none; }
+body.kb > header, body.kb > footer, body.kb #hand, body.kb #hand ~ section, body.kb .legend, body.kb .steps, body.kb .note:not(.banned):not(#preview), body.kb #panel > p:not(.timer):not(.msg):not(.todo):not(.banned), body.kb #panel ul { display: none; }
 body.kb #game { position: fixed; left: 0; right: 0; top: var(--vvt); height: var(--vvh); display: flex; flex-direction: column; padding: 4px 8px; background: var(--bg); z-index: 5; }
 body.kb .plate { padding: 0 6px; } body.kb .plate .sub, body.kb .plate .pips, body.kb .center .what, body.kb .center .round { display: none; }
 body.kb .plate .pts { font-size: .9rem; }
 body.kb .letter { font-size: 1.4rem; border-width: 2px; }
 body.kb #timebar { margin: 3px 0; flex: none; height: 8px; }
 body.kb .layout { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; margin: 0; }
-body.kb .layout > div:last-child { order: -1; flex: none; }
-body.kb #panel { padding: 2px 8px; }
+body.kb .layout > div:last-child { display: contents; }
+body.kb #panel { padding: 2px 8px; position: relative; order: -1; }
+body.kb #panel .banned { font-size: .72rem; margin: 0; }
 body.kb #panel button:not(form button) { display: none; }
-body.kb #panel .timer { position: absolute; right: 16px; font-size: 1rem; }
+body.kb #panel .timer { position: absolute; top: 2px; right: 8px; font-size: .95rem; margin: 0; }
 body.kb #panel .todo { font-size: .85rem; margin: 0; padding-right: 5.5em; }
 body.kb #panel .msg { font-size: .8rem; min-height: 0; margin: 0; }
 body.kb #panel #preview { margin: 0; }

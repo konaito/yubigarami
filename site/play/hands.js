@@ -32,6 +32,7 @@ export function drawHands(svg, board, players, chosen) {
   svg.setAttribute('viewBox', `0 ${-pad} ${w} ${h + pad * 2}`);
   svg.replaceChildren();
   const now = new Set();
+  const tips = []; // 指先は、どの指の胴よりも上に描く
   players.forEach((p, i) => {
     const side = i === 0 ? 'you' : 'cpu';
     const held = p.fingers.filter((c) => c !== null).length;
@@ -39,7 +40,7 @@ export function drawHands(svg, board, players, chosen) {
     const edge = i === 0 ? h + pad : -pad; // 画面の端の側
     const dir = i === 0 ? -1 : 1; // 盤へ向かう向き
     const thick = Math.max(12, unit * 0.34);
-    el('rect', { class: 'palm', x: w * 0.19, width: w * 0.62, y: i === 0 ? edge - pad * 0.55 : edge - pad, height: pad * 1.55, rx: pad * 0.7 }, g);
+    el('rect', { class: 'palm', x: w * 0.19, width: w * 0.62, y: i === 0 ? edge - pad * 0.6 : edge, height: pad * 0.6, rx: pad * 0.3 }, g);
     p.fingers.forEach((cell, f) => {
       const x = w * BASE_X[i][f];
       const knuckle = edge + dir * pad * 0.6;
@@ -64,7 +65,9 @@ export function drawHands(svg, board, players, chosen) {
       const d = `M ${x} ${knuckle} C ${x} ${c1y}, ${c2x} ${c2y}, ${tx} ${ty}`;
       const finger = el('g', { class: `finger${fresh}` }, g);
       for (const [cls, width] of [['edge', thick + 6], ['skin', thick], ['shine', thick * 0.22]]) el('path', { class: cls, d, 'stroke-width': width, pathLength: 1 }, finger);
-      const tip = el('g', { class: 'tip', transform: `translate(${tx} ${ty})` }, finger);
+      const top = el('g', { class: `hand ${side} strain-${held}` }, svg);
+      tips.push(top);
+      const tip = el('g', { class: 'tip', transform: `translate(${tx} ${ty})` }, el('g', { class: `finger${fresh}` }, top));
       const r = Math.max(11, unit * 0.27);
       el('circle', { class: 'pad', r }, tip);
       const angle = (Math.atan2(ty - c2y, tx - c2x) * 180) / Math.PI + 90;
@@ -72,5 +75,6 @@ export function drawHands(svg, board, players, chosen) {
       el('text', { class: 'tip-name', y: r * 0.36, 'font-size': r * 1.05 }, tip).textContent = SHORT[f];
     });
   });
+  svg.append(...tips);
   drawn = now;
 }

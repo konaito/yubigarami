@@ -274,7 +274,7 @@ function renderPanel() {
 
   const topic = `<p>お題 <span class="topic">${esc(s.topic)}</span> ${s.passer === null ? '（始まり札）' : '（CPU から）'}${s.shibari ? ' <b>しばり: 4文字以上</b>' : ''}</p>`;
   const recent = s.passed.slice(-3);
-  const banned = `<p class="note">渡せない字（これで終わる言葉は不可）: ${recent.length ? recent.join('・') : 'なし'}　／「ん」は崩れ</p>`;
+  const banned = `<p class="note banned">渡せない字（これで終わる言葉は不可）: ${recent.length ? recent.join('・') : 'なし'}　／「ん」は崩れ</p>`;
 
   if (s.phase === 'unwind') {
     const n = held(me);
@@ -305,12 +305,13 @@ function renderPanel() {
   } else if (s.phase === 'word') {
     const placed = s.cell !== null;
     steps(placed ? 2 : 1);
-    todo(!placed ? `① 光るマスを選ぶ（${FINGERS[s.finger]}）${ui.preview !== null ? ' → 同じマスをもう一度押すと決定' : ''}` : `② 「${s.topic}」で始まる名詞を打つ`);
+    todo(!placed ? `① 光るマスを選ぶ（${FINGERS[s.finger]}）${ui.preview !== null ? ' → 同じマスをもう一度押すと決定' : ''}` : `② 「${s.topic}」で始まる名詞を打つ${s.shibari ? '（しばり: 4文字以上）' : ''}`);
     add(topic + `<p id="clock" class="timer"></p>` + banned);
     if (s.defense === 'nakama') add(`<p class="note">なかま: 「${[...GROUPS[groupOf(s.topic)].chars].join('')}」のどれで始めてもよい</p>`);
     else if (seion(s.topic) !== s.topic) add(`<p class="note">「${seion(s.topic)}」で始めてもよい</p>`);
     const form = document.createElement('form');
     form.innerHTML = '<input id="word" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ひらがな・カタカナ" aria-label="言葉"> <button class="primary">言う</button><p id="preview" class="note"></p>';
+    if (!placed) form.className = 'waiting'; // 狭い画面では、指を置くまで入力欄を隠して盤を見せる
     panel.append(form);
     const input = $('word');
     input.value = ui.draft;
